@@ -46,6 +46,7 @@ func main() {
 
 	authHandler := &handlers.AuthHandler{JwtKey: jwtKey}
 	taskHandler := &handlers.TaskHandler{}
+	reportHandler := &handlers.ReportHandler{}
 
 	mux := http.NewServeMux()
 
@@ -56,11 +57,16 @@ func main() {
 	mux.HandleFunc("/reset-password", authHandler.ResetPassword)
 
 	// Приватные защищенные маршруты
-	protectedMux := http.NewServeMux()
+	protectedMux := http.NewServeMux() // <--- ТЕПЕРЬ ОБЪЯВЛЯЕТСЯ ЗДЕСЬ (ДО ИСПОЛЬЗОВАНИЯ)
+
 	protectedMux.HandleFunc("/profile", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprintln(w, `{"message": "Вы авторизованы!"}`)
 	})
+
+	// Маршруты отчетов (ДОБАВЛЕНЫ В ПРАВИЛЬНОЕ МЕСТО)
+	protectedMux.HandleFunc("/reports", reportHandler.GenerateReport)
+	protectedMux.HandleFunc("/reports/pdf", reportHandler.DownloadReportPDF)
 
 	// /api/tasks (GET - список, POST - создание)
 	protectedMux.HandleFunc("/tasks", func(w http.ResponseWriter, r *http.Request) {
