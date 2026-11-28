@@ -22,7 +22,6 @@ type ReportData struct {
 	OverdueTasks   int `json:"overdue_tasks"`
 }
 
-// ГЕНЕРАЦИЯ ОТЧЕТА (JSON)
 func (h *ReportHandler) GenerateReport(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
@@ -42,7 +41,6 @@ func (h *ReportHandler) GenerateReport(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(report)
 }
 
-// СКАЧИВАНИЕ ОТЧЕТА (PDF)
 func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
@@ -52,33 +50,27 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 	userIDStr := r.Context().Value("userID").(string)
 	userID, _ := strconv.Atoi(userIDStr)
 
-	// Создаем новый PDF документ
 	pdf := fpdf.New("P", "mm", "A4", "")
 
-	// Подключаем шрифт напрямую из памяти (благодаря embed)
 	pdf.AddUTF8FontFromBytes("DejaVu", "", assets.DejaVuSans)
 
 	pdf.AddPage()
-	pdf.SetFont("DejaVu", "", 16)
 
-	// Заголовок
+	pdf.SetFont("DejaVu", "", 16)
 	pdf.Cell(190, 10, "Отчет по задачам (Lean Todo List)")
 	pdf.Ln(15)
 
-	// Дата генерации
-	pdf.SetFont("DejaVu", "", 12)
+	pdf.SetFont("DejaVu", "", 14)
 	pdf.Cell(190, 10, "Дата формирования: "+time.Now().Format("02.01.2006 15:04"))
 	pdf.Ln(15)
 
-	// Заголовки таблицы
-	pdf.SetFont("DejaVu", "B", 12)
-	pdf.CellFormat(15, 10, "ID", "1", 0, "C", false, 0, "")
-	pdf.CellFormat(80, 10, "Название", "1", 0, "C", false, 0, "")
-	pdf.CellFormat(30, 10, "Статус", "1", 0, "C", false, 0, "")
-	pdf.CellFormat(30, 10, "Приоритет", "1", 0, "C", false, 0, "")
-	pdf.CellFormat(35, 10, "Дедлайн", "1", 1, "C", false, 0, "")
+	pdf.SetFont("DejaVu", "", 14)
+	pdf.CellFormat(15, 12, "ID", "1", 0, "C", false, 0, "")
+	pdf.CellFormat(70, 12, "Название", "1", 0, "C", false, 0, "")
+	pdf.CellFormat(30, 12, "Статус", "1", 0, "C", false, 0, "")
+	pdf.CellFormat(35, 12, "Приоритет", "1", 0, "C", false, 0, "")
+	pdf.CellFormat(40, 12, "Дедлайн", "1", 1, "C", false, 0, "")
 
-	// Получаем задачи из БД
 	rows, err := database.DB.Query("SELECT id, name, status, priority, deadline FROM tasks WHERE user_id=$1 AND status != 'deleted'", userID)
 	if err != nil {
 		log.Println("Ошибка БД при генерации PDF:", err)
@@ -87,7 +79,7 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 	}
 	defer rows.Close()
 
-	pdf.SetFont("DejaVu", "", 10)
+	pdf.SetFont("DejaVu", "", 14)
 	for rows.Next() {
 		var id int
 		var name, status, priority string
@@ -102,14 +94,13 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 			}
 		}
 
-		pdf.CellFormat(15, 10, strconv.Itoa(id), "1", 0, "C", false, 0, "")
-		pdf.CellFormat(80, 10, name, "1", 0, "L", false, 0, "")
-		pdf.CellFormat(30, 10, status, "1", 0, "C", false, 0, "")
-		pdf.CellFormat(30, 10, priority, "1", 0, "C", false, 0, "")
-		pdf.CellFormat(35, 10, deadlineStr, "1", 1, "C", false, 0, "")
+		pdf.CellFormat(15, 12, strconv.Itoa(id), "1", 0, "C", false, 0, "")
+		pdf.CellFormat(70, 12, name, "1", 0, "L", false, 0, "")
+		pdf.CellFormat(30, 12, status, "1", 0, "C", false, 0, "")
+		pdf.CellFormat(35, 12, priority, "1", 0, "C", false, 0, "")
+		pdf.CellFormat(40, 12, deadlineStr, "1", 1, "C", false, 0, "")
 	}
 
-	// Сначала генерируем PDF в буфер (в оперативную память)
 	var buf bytes.Buffer
 	if err := pdf.Output(&buf); err != nil {
 		log.Println("ОШИБКА fpdf при генерации:", err)
@@ -117,7 +108,6 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// Если всё прошло успешно, отдаем готовый файл
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", "attachment; filename=report.pdf")
 	w.Write(buf.Bytes())
