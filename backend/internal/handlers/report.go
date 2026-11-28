@@ -1,11 +1,14 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/Fantick2525/Todo-List/backend/internal/assets"
 	"github.com/Fantick2525/Todo-List/backend/internal/database"
 	"github.com/go-pdf/fpdf"
 )
@@ -52,8 +55,8 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 	// Создаем новый PDF документ
 	pdf := fpdf.New("P", "mm", "A4", "")
 
-	// Подключаем шрифт с поддержкой кириллицы
-	pdf.AddUTF8Font("DejaVu", "", "internal/assets/fonts/DejaVuSans.ttf")
+	// Подключаем шрифт напрямую из памяти (благодаря embed)
+	pdf.AddUTF8FontFromBytes("DejaVu", "", assets.DejaVuSans)
 
 	pdf.AddPage()
 	pdf.SetFont("DejaVu", "", 16)
@@ -73,11 +76,12 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 	pdf.CellFormat(80, 10, "Название", "1", 0, "C", false, 0, "")
 	pdf.CellFormat(30, 10, "Статус", "1", 0, "C", false, 0, "")
 	pdf.CellFormat(30, 10, "Приоритет", "1", 0, "C", false, 0, "")
-	pdf.CellFormat(35, 10, "Дедлайн", "1", 1, "C", false, 0, "") // 1 означает переход на новую строку
+	pdf.CellFormat(35, 10, "Дедлайн", "1", 1, "C", false, 0, "")
 
 	// Получаем задачи из БД
 	rows, err := database.DB.Query("SELECT id, name, status, priority, deadline FROM tasks WHERE user_id=$1 AND status != 'deleted'", userID)
 	if err != nil {
+		log.Println("Ошибка БД при генерации PDF:", err)
 		http.Error(w, "Ошибка получения данных", http.StatusInternalServerError)
 		return
 	}
@@ -93,8 +97,6 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 
 		deadlineStr := "Нет"
 		if deadline != nil {
-			// Форматируем дату (упрощенно)
-			deadlineStr = time.Now().Format("02.01.2006") // Заглушка, если придет time.Time
 			if t, ok := deadline.(time.Time); ok {
 				deadlineStr = t.Format("02.01.2006")
 			}
@@ -107,11 +109,16 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 		pdf.CellFormat(35, 10, deadlineStr, "1", 1, "C", false, 0, "")
 	}
 
-	// Отдаем файл пользователю
+	// Сначала генерируем PDF в буфер (в оперативную память)
+	var buf bytes.Buffer
+	if err := pdf.Output(&buf); err != nil {
+		log.Println("ОШИБКА fpdf при генерации:", err)
+		http.Error(w, "Внутренняя ошибка генерации PDF", http.StatusInternalServerError)
+		return
+	}
+
+	// Если всё прошло успешно, отдаем готовый файл
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", "attachment; filename=report.pdf")
-
-	if err := pdf.Output(w); err != nil {
-		http.Error(w, "Ошибка генерации PDF", http.StatusInternalServerError)
-	}
+	w.Write(buf.Bytes())
 }
