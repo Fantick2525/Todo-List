@@ -4,13 +4,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/Fantick2525/Todo-List/backend/internal/database"
+	"github.com/go-pdf/fpdf"
 )
 
 type ReportHandler struct{}
 
-// Структура для ответа
 type ReportData struct {
 	TotalTasks     int `json:"total_tasks"`
 	ActiveTasks    int `json:"active_tasks"`
@@ -18,31 +19,99 @@ type ReportData struct {
 	OverdueTasks   int `json:"overdue_tasks"`
 }
 
-// ГЕНЕРАЦИЯ ОТЧЕТА (Возвращает JSON со статистикой)
+// ГЕНЕРАЦИЯ ОТЧЕТА (JSON)
 func (h *ReportHandler) GenerateReport(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// Получаем ID пользователя из контекста (Middleware)
 	userIDStr := r.Context().Value("userID").(string)
 	userID, _ := strconv.Atoi(userIDStr)
 
 	var report ReportData
-
-	// 1. Считаем общее количество задач (кроме удаленных)
 	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status != 'deleted'", userID).Scan(&report.TotalTasks)
-
-	// 2. Считаем активные (в процессе)
 	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status = 'active'", userID).Scan(&report.ActiveTasks)
-
-	// 3. Считаем выполненные (если у вас есть статус 'completed', если нет - можно использовать 'done')
 	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status = 'completed'", userID).Scan(&report.CompletedTasks)
-
-	// 4. Считаем просроченные (дедлайн прошел, а задача не выполнена)
 	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND deadline < NOW() AND status = 'active'", userID).Scan(&report.OverdueTasks)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(report)
+}
+
+// СКАЧИВАНИЕ ОТЧЕТА (PDF)
+func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
+		return
+	}
+
+	userIDStr := r.Context().Value("userID").(string)
+	userID, _ := strconv.Atoi(userIDStr)
+
+	// Создаем новый PDF документ
+	pdf := fpdf.New("P", "mm", "A4", "")
+
+	// Подключаем шрифт с поддержкой кириллицы
+	pdf.AddUTF8Font("DejaVu", "", "internal/assets/fonts/DejaVuSans.ttf")
+
+	pdf.AddPage()
+	pdf.SetFont("DejaVu", "", 16)
+
+	// Заголовок
+	pdf.Cell(190, 10, "Отчет по задачам (Lean Todo List)")
+	pdf.Ln(15)
+
+	// Дата генерации
+	pdf.SetFont("DejaVu", "", 12)
+	pdf.Cell(190, 10, "Дата формирования: "+time.Now().Format("02.01.2006 15:04"))
+	pdf.Ln(15)
+
+	// Заголовки таблицы
+	pdf.SetFont("DejaVu", "B", 12)
+	pdf.CellFormat(15, 10, "ID", "1", 0, "C", false, 0, "")
+	pdf.CellFormat(80, 10, "Название", "1", 0, "C", false, 0, "")
+	pdf.CellFormat(30, 10, "Статус", "1", 0, "C", false, 0, "")
+	pdf.CellFormat(30, 10, "Приоритет", "1", 0, "C", false, 0, "")
+	pdf.CellFormat(35, 10, "Дедлайн", "1", 1, "C", false, 0, "") // 1 означает переход на новую строку
+
+	// Получаем задачи из БД
+	rows, err := database.DB.Query("SELECT id, name, status, priority, deadline FROM tasks WHERE user_id=$1 AND status != 'deleted'", userID)
+	if err != nil {
+		http.Error(w, "Ошибка получения данных", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	pdf.SetFont("DejaVu", "", 10)
+	for rows.Next() {
+		var id int
+		var name, status, priority string
+		var deadline interface{}
+
+		rows.Scan(&id, &name, &status, &priority, &deadline)
+
+		deadlineStr := "Нет"
+		if deadline != nil {
+			// Форматируем дату (упрощенно)
+			deadlineStr = time.Now().Format("02.01.2006") // Заглушка, если придет time.Time
+			if t, ok := deadline.(time.Time); ok {
+				deadlineStr = t.Format("02.01.2006")
+			}
+		}
+
+		pdf.CellFormat(15, 10, strconv.Itoa(id), "1", 0, "C", false, 0, "")
+		pdf.CellFormat(80, 10, name, "1", 0, "L", false, 0, "")
+		pdf.CellFormat(30, 10, status, "1", 0, "C", false, 0, "")
+		pdf.CellFormat(30, 10, priority, "1", 0, "C", false, 0, "")
+		pdf.CellFormat(35, 10, deadlineStr, "1", 1, "C", false, 0, "")
+	}
+
+	// Отдаем файл пользователю
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", "attachment; filename=report.pdf")
+
+	if err := pdf.Output(w); err != nil {
+		http.Error(w, "Ошибка генерации PDF", http.StatusInternalServerError)
+	}
 }
