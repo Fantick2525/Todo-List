@@ -52,6 +52,8 @@ func main() {
 	// Публичные маршруты
 	mux.HandleFunc("/register", authHandler.Register)
 	mux.HandleFunc("/login", authHandler.Login)
+	mux.HandleFunc("/forgot-password", authHandler.ForgotPassword)
+	mux.HandleFunc("/reset-password", authHandler.ResetPassword)
 
 	// Приватные защищенные маршруты
 	protectedMux := http.NewServeMux()
