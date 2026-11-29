@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../api';
 
 type AuthMode = 'login' | 'register' | 'forgot_password' | 'reset_password';
+type ErrorField = 'login' | 'email' | 'password' | 'confirmPassword' | 'all' | null;
 
 interface AuthPageProps {
   onResetRouteExit?: () => void;
 }
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const getResetTokenFromUrl = (): string => {
   const params = new URLSearchParams(window.location.search);
@@ -37,10 +41,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Состояния ошибок и загрузки
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [errorField, setErrorField] = useState<'login' | 'email' | 'password' | 'all' | null>(null);
+  const [errorField, setErrorField] = useState<ErrorField>(null);
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -50,19 +55,50 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
     setSuccessMessage(null);
   };
 
+  const switchMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setPassword('');
+    setConfirmPassword('');
+    setShowPassword(false);
+    clearErrors();
+  };
+
+  const getInputClass = (field: Exclude<ErrorField, null | 'all'>, extra = '') => {
+    const hasError = errorField === field || errorField === 'all';
+    return `w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none disabled:bg-gray-50 disabled:text-gray-500 ${
+      hasError
+        ? 'border-[#ef4444] bg-red-50/30 focus:ring-1 focus:ring-[#ef4444]'
+        : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
+    } ${extra}`.trim();
+  };
+
+  const validateEmailField = (value: string): string | null => {
+    const clean = value.trim();
+    if (!clean) return 'Введите электронную почту';
+    if (clean.length > 100) return 'Почта не должна превышать 100 символов';
+    if (!EMAIL_REGEX.test(clean)) return 'Введите корректную почту (например, name@mail.ru)';
+    return null;
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     clearErrors();
 
-    if (!loginInput.trim() || !password) {
-      setErrorField('all');
-      setErrorMessage('Введите логин и пароль');
+    const cleanLogin = loginInput.trim();
+    if (!cleanLogin) {
+      setErrorField('login');
+      setErrorMessage('Введите логин');
+      return;
+    }
+    if (!password) {
+      setErrorField('password');
+      setErrorMessage('Введите пароль');
       return;
     }
 
     setLoading(true);
     try {
-      await login(loginInput.trim(), password);
+      await login(cleanLogin, password);
     } catch (err: unknown) {
       setErrorField('all');
       setErrorMessage((err as Error).message || 'Неверный логин или пароль');
@@ -81,6 +117,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
       setErrorMessage('Логин должен содержать от 3 до 50 символов');
       return;
     }
+    if (/\s/.test(cleanLogin)) {
+      setErrorField('login');
+      setErrorMessage('Логин не должен содержать пробелы');
+      return;
+    }
+
+    const emailError = validateEmailField(email);
+    if (emailError) {
+      setErrorField('email');
+      setErrorMessage(emailError);
+      return;
+    }
 
     if (password.length < 8) {
       setErrorField('password');
@@ -89,7 +137,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
     }
 
     if (password !== confirmPassword) {
-      setErrorField('password');
+      setErrorField('confirmPassword');
       setErrorMessage('Пароли не совпадают');
       return;
     }
@@ -99,13 +147,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
       await register(cleanLogin, email.trim(), password);
     } catch (err: unknown) {
       const msg = (err as Error).message;
-      if (msg.includes('существует') || msg.includes('уже есть') || msg.includes('заняты')) {
-        setErrorField('all');
-        setErrorMessage(msg);
-      } else {
-        setErrorField('all');
-        setErrorMessage(msg || 'Ошибка регистрации');
-      }
+      setErrorField('all');
+      setErrorMessage(msg || 'Ошибка регистрации');
     } finally {
       setLoading(false);
     }
@@ -116,16 +159,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
     e.preventDefault();
     clearErrors();
 
-    const cleanEmail = email.trim();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
+    const emailError = validateEmailField(email);
+    if (emailError) {
       setErrorField('email');
-      setErrorMessage('Введите корректную почту');
+      setErrorMessage(emailError);
       return;
     }
 
     setLoading(true);
     try {
-      const res = await authApi.forgotPassword(cleanEmail);
+      const res = await authApi.forgotPassword(email.trim());
       setSuccessMessage(
         res?.message || 'Если указанная почта зарегистрирована, письмо с инструкцией отправлено'
       );
@@ -147,10 +190,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
       window.history.replaceState({}, '', '/');
     }
     setResetToken('');
-    setPassword('');
-    setConfirmPassword('');
-    setMode(nextMode);
-    clearErrors();
+    switchMode(nextMode);
     logout();
     onResetRouteExit?.();
   };
@@ -173,7 +213,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
     }
 
     if (password !== confirmPassword) {
-      setErrorField('password');
+      setErrorField('confirmPassword');
       setErrorMessage('Пароли не совпадают');
       return;
     }
@@ -195,6 +235,40 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
     }
   };
 
+  const renderErrorBanner = () =>
+    errorMessage ? (
+      <div
+        role="alert"
+        className="flex items-center justify-center gap-2 rounded-xl bg-red-50 border border-red-200 px-3 py-2.5 text-xs font-semibold text-[#ef4444] animate-in fade-in"
+      >
+        <AlertCircle className="w-4 h-4 shrink-0" />
+        <span>{errorMessage}</span>
+      </div>
+    ) : null;
+
+  const renderPasswordToggle = () => (
+    <button
+      type="button"
+      onClick={() => setShowPassword((prev) => !prev)}
+      disabled={loading}
+      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-1 focus:outline-none"
+      aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+    >
+      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+    </button>
+  );
+
+  const renderSubmitButton = (idleText: string, loadingText: string) => (
+    <button
+      type="submit"
+      disabled={loading}
+      className="w-full mt-2 py-3.5 rounded-xl bg-[#1d5bd8] text-white font-bold text-base shadow-md hover:bg-[#1a50c0] active:scale-[0.99] transition-all focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+    >
+      {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+      <span>{loading ? loadingText : idleText}</span>
+    </button>
+  );
+
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-[#edf2f9]">
       <div className="w-full max-w-[420px] bg-white rounded-3xl p-8 sm:p-10 shadow-xl border border-gray-100 animate-in fade-in zoom-in-95 duration-200">
@@ -208,13 +282,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
           <div className="bg-[#e9ecef] p-1.5 rounded-2xl flex items-center mb-8">
             <button
               type="button"
-              onClick={() => {
-                setMode('login');
-                clearErrors();
-              }}
+              disabled={loading}
+              onClick={() => switchMode('login')}
               className={`flex-1 py-2.5 text-center text-sm font-bold rounded-xl transition-all duration-200 ${
                 mode === 'login'
-                  ? 'bg-white text-[#1d5bd8] shadow-xs'
+                  ? 'bg-white text-[#1d5bd8] shadow-sm'
                   : 'text-gray-500 hover:text-gray-800'
               }`}
             >
@@ -222,13 +294,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setMode('register');
-                clearErrors();
-              }}
+              disabled={loading}
+              onClick={() => switchMode('register')}
               className={`flex-1 py-2.5 text-center text-sm font-bold rounded-xl transition-all duration-200 ${
                 mode === 'register'
-                  ? 'bg-white text-[#1d5bd8] shadow-xs'
+                  ? 'bg-white text-[#1d5bd8] shadow-sm'
                   : 'text-gray-500 hover:text-gray-800'
               }`}
             >
@@ -239,25 +309,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
 
         {/* --- ВХОД --- */}
         {mode === 'login' && (
-          <form onSubmit={handleLogin} className="space-y-5">
+          <form onSubmit={handleLogin} noValidate className="space-y-5">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">
                 Логин
               </label>
               <input
                 type="text"
-                required
+                disabled={loading}
                 value={loginInput}
                 onChange={(e) => {
                   setLoginInput(e.target.value);
                   clearErrors();
                 }}
                 placeholder="mr_sasha"
-                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'login' || errorField === 'all'
-                    ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                    : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                }`}
+                className={getInputClass('login')}
               />
             </div>
 
@@ -265,73 +331,55 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
               <label className="block text-sm font-bold text-gray-900 mb-2">
                 Пароль
               </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  clearErrors();
-                }}
-                placeholder="********"
-                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'password' || errorField === 'all'
-                    ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                    : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                }`}
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  disabled={loading}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearErrors();
+                  }}
+                  placeholder="********"
+                  className={getInputClass('password', 'pr-11')}
+                />
+                {renderPasswordToggle()}
+              </div>
             </div>
 
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={() => {
-                  setMode('forgot_password');
-                  clearErrors();
-                }}
-                className="text-xs font-semibold text-[#1d5bd8] hover:underline"
+                disabled={loading}
+                onClick={() => switchMode('forgot_password')}
+                className="text-xs font-semibold text-[#1d5bd8] hover:underline disabled:opacity-50"
               >
                 Забыли пароль?
               </button>
             </div>
 
-            {errorMessage && (
-              <div className="text-center text-xs font-bold text-[#ef4444] animate-in fade-in">
-                {errorMessage}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3.5 rounded-xl bg-[#1d5bd8] text-white font-bold text-base shadow-md hover:bg-[#1a50c0] active:scale-[0.99] transition-all focus:outline-none disabled:opacity-50"
-            >
-              {loading ? 'Вход...' : 'Войти'}
-            </button>
+            {renderErrorBanner()}
+            {renderSubmitButton('Войти', 'Вход...')}
           </form>
         )}
 
         {/* --- РЕГИСТРАЦИЯ --- */}
         {mode === 'register' && (
-          <form onSubmit={handleRegister} className="space-y-4">
+          <form onSubmit={handleRegister} noValidate className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-1.5">
                 Логин
               </label>
               <input
                 type="text"
-                required
+                disabled={loading}
                 value={loginInput}
                 onChange={(e) => {
                   setLoginInput(e.target.value);
                   clearErrors();
                 }}
                 placeholder="mr_sasha"
-                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'login' || errorField === 'all'
-                    ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                    : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                }`}
+                className={getInputClass('login')}
               />
             </div>
 
@@ -341,18 +389,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
               </label>
               <input
                 type="email"
-                required
+                disabled={loading}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   clearErrors();
                 }}
-                placeholder="You@student.ru"
-                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'email' || errorField === 'all'
-                    ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                    : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                }`}
+                placeholder="you@student.ru"
+                className={getInputClass('email')}
               />
             </div>
 
@@ -360,21 +404,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
               <label className="block text-sm font-bold text-gray-900 mb-1.5">
                 Пароль
               </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  clearErrors();
-                }}
-                placeholder="Минимум 8 символов"
-                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'password' || errorField === 'all'
-                    ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                    : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                }`}
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  disabled={loading}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearErrors();
+                  }}
+                  placeholder="Минимум 8 символов"
+                  className={getInputClass('password', 'pr-11')}
+                />
+                {renderPasswordToggle()}
+              </div>
             </div>
 
             <div>
@@ -382,41 +425,26 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
                 Повторите пароль
               </label>
               <input
-                type="password"
-                required
+                type={showPassword ? 'text' : 'password'}
+                disabled={loading}
                 value={confirmPassword}
                 onChange={(e) => {
                   setConfirmPassword(e.target.value);
                   clearErrors();
                 }}
                 placeholder="Минимум 8 символов"
-                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'password' || errorField === 'all'
-                    ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                    : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                }`}
+                className={getInputClass('confirmPassword')}
               />
             </div>
 
-            {errorMessage && (
-              <div className="text-center text-xs font-bold text-[#ef4444] animate-in fade-in pt-1">
-                {errorMessage}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-2 py-3.5 rounded-xl bg-[#1d5bd8] text-white font-bold text-base shadow-md hover:bg-[#1a50c0] active:scale-[0.99] transition-all focus:outline-none disabled:opacity-50"
-            >
-              {loading ? 'Регистрация...' : 'Зарегистрироваться'}
-            </button>
+            {renderErrorBanner()}
+            {renderSubmitButton('Зарегистрироваться', 'Регистрация...')}
           </form>
         )}
 
         {/* --- ЗАПРОС ВОССТАНОВЛЕНИЯ ПАРОЛЯ (ШАГ 1) --- */}
         {mode === 'forgot_password' && (
-          <form onSubmit={handleForgotPassword} className="space-y-4">
+          <form onSubmit={handleForgotPassword} noValidate className="space-y-4">
             <div className="text-center mb-2">
               <h2 className="text-lg font-bold text-gray-900">Восстановление пароля</h2>
               <p className="text-xs text-gray-500 mt-1">
@@ -430,26 +458,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
               </label>
               <input
                 type="email"
-                required
+                disabled={loading}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   clearErrors();
                 }}
                 placeholder="you@student.ru"
-                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'email' || errorField === 'all'
-                    ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                    : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                }`}
+                className={getInputClass('email')}
               />
             </div>
 
-            {errorMessage && (
-              <div className="text-center text-xs font-bold text-[#ef4444] animate-in fade-in pt-1">
-                {errorMessage}
-              </div>
-            )}
+            {renderErrorBanner()}
 
             {successMessage && (
               <div className="rounded-xl bg-green-50 border border-green-200 px-3 py-2.5 text-center text-xs font-semibold text-[#16a34a] animate-in fade-in">
@@ -457,22 +477,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-2 py-3.5 rounded-xl bg-[#1d5bd8] text-white font-bold text-base shadow-md hover:bg-[#1a50c0] active:scale-[0.99] transition-all focus:outline-none disabled:opacity-50"
-            >
-              {loading ? 'Отправка...' : 'Отправить письмо'}
-            </button>
+            {renderSubmitButton('Отправить письмо', 'Отправка...')}
 
             <div className="text-center pt-2">
               <button
                 type="button"
-                onClick={() => {
-                  setMode('login');
-                  clearErrors();
-                }}
-                className="text-xs font-semibold text-gray-500 hover:text-gray-800"
+                disabled={loading}
+                onClick={() => switchMode('login')}
+                className="text-xs font-semibold text-gray-500 hover:text-gray-800 disabled:opacity-50"
               >
                 Вернуться к входу
               </button>
@@ -482,7 +494,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
 
         {/* --- УСТАНОВКА НОВОГО ПАРОЛЯ ПО ТОКЕНУ (ШАГ 2) --- */}
         {mode === 'reset_password' && (
-          <form onSubmit={handleResetPassword} className="space-y-4">
+          <form onSubmit={handleResetPassword} noValidate className="space-y-4">
             <div className="text-center mb-2">
               <h2 className="text-lg font-bold text-gray-900">Новый пароль</h2>
               <p className="text-xs text-gray-500 mt-1">
@@ -500,21 +512,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
                   <label className="block text-sm font-bold text-gray-900 mb-1.5">
                     Новый пароль
                   </label>
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      clearErrors();
-                    }}
-                    placeholder="Минимум 8 символов"
-                    className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                      errorField === 'password' || errorField === 'all'
-                        ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                        : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                    }`}
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      disabled={loading}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        clearErrors();
+                      }}
+                      placeholder="Минимум 8 символов"
+                      className={getInputClass('password', 'pr-11')}
+                    />
+                    {renderPasswordToggle()}
+                  </div>
                 </div>
 
                 <div>
@@ -522,27 +533,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
                     Повторите пароль
                   </label>
                   <input
-                    type="password"
-                    required
+                    type={showPassword ? 'text' : 'password'}
+                    disabled={loading}
                     value={confirmPassword}
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);
                       clearErrors();
                     }}
                     placeholder="Минимум 8 символов"
-                    className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                      errorField === 'password' || errorField === 'all'
-                        ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                        : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                    }`}
+                    className={getInputClass('confirmPassword')}
                   />
                 </div>
 
-                {errorMessage && (
-                  <div className="text-center text-xs font-bold text-[#ef4444] animate-in fade-in pt-1">
-                    {errorMessage}
-                  </div>
-                )}
+                {renderErrorBanner()}
 
                 {successMessage && (
                   <div className="rounded-xl bg-green-50 border border-green-200 px-3 py-2.5 text-center text-xs font-semibold text-[#16a34a] animate-in fade-in">
@@ -550,13 +553,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full mt-2 py-3.5 rounded-xl bg-[#1d5bd8] text-white font-bold text-base shadow-md hover:bg-[#1a50c0] active:scale-[0.99] transition-all focus:outline-none disabled:opacity-50"
-                >
-                  {loading ? 'Сохранение...' : 'Сохранить новый пароль'}
-                </button>
+                {renderSubmitButton('Сохранить новый пароль', 'Сохранение...')}
               </>
             )}
 
@@ -564,16 +561,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
               {!resetToken && (
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={() => exitResetPasswordMode('forgot_password')}
-                  className="text-xs font-semibold text-[#1d5bd8] hover:underline"
+                  className="text-xs font-semibold text-[#1d5bd8] hover:underline disabled:opacity-50"
                 >
                   Запросить письмо заново
                 </button>
               )}
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => exitResetPasswordMode('login')}
-                className="text-xs font-semibold text-gray-500 hover:text-gray-800"
+                className="text-xs font-semibold text-gray-500 hover:text-gray-800 disabled:opacity-50"
               >
                 Вернуться к входу
               </button>
