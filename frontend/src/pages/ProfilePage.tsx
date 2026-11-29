@@ -37,6 +37,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   // Notification settings state
   const [settings, setSettings] = useState(notificationSettings);
@@ -99,6 +100,22 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
   const handleSaveAll = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError(null);
+    setProfileError(null);
+
+    const cleanEmail = email.trim();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      setProfileError('Введите корректный адрес электронной почты');
+      return;
+    }
+
+    const cleanPhone = phone.trim();
+    if (cleanPhone) {
+      const digitsOnly = cleanPhone.replace(/[^\d]/g, '');
+      if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+        setProfileError('Телефон должен содержать от 10 до 15 цифр');
+        return;
+      }
+    }
 
     if (isChangingPassword) {
       if (newPassword.length < 8) {
@@ -381,6 +398,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
 
         {/* Action Buttons */}
         <div className="flex items-center justify-end gap-4 pt-4">
+          {profileError && (
+            <span className="text-sm font-semibold text-[#ef4444]">
+              {profileError}
+            </span>
+          )}
           {savedSuccess && (
             <span className="text-sm font-semibold text-[#16a34a] animate-in fade-in">
               Изменения успешно сохранены!
