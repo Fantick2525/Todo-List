@@ -12,9 +12,17 @@ import { AuthPage } from './pages/AuthPage';
 type AppPage = 'board' | 'profile' | 'reports';
 
 function MainLayout() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAuthChecking } = useAuth();
   const [currentPage, setCurrentPage] = useState<AppPage>('board');
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
+
+  if (isAuthChecking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#edf2f9] text-sm font-semibold text-gray-600">
+        Проверка авторизации...
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <AuthPage />;

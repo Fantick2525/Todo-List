@@ -118,12 +118,30 @@ export const authApi = {
 
   // Реальный бэкенд: GET /api/profile
   checkAuth: async (): Promise<boolean> => {
+    const token = localStorage.getItem('token');
+    if (!token || token === 'demo_token') {
+      if (token === 'demo_token') {
+        localStorage.removeItem('token');
+      }
+      return false;
+    }
+
     try {
       const res = await apiClient.get('/api/profile');
       return res.status === 200;
-    } catch {
-      // Если токен есть в localStorage, разрешаем работу
-      return !!localStorage.getItem('token');
+    } catch (error) {
+      const axiosErr = error as AxiosError;
+      // Если сервер отклонил токен (401/403), сбрасываем локальную сессию
+      if (
+        axiosErr.response &&
+        (axiosErr.response.status === 401 || axiosErr.response.status === 403)
+      ) {
+        localStorage.removeItem('token');
+        return false;
+      }
+
+      // При недоступном бэкенде пускаем только в офлайн демо-сессию
+      return token.startsWith('mock_jwt_token_');
     }
   },
 
