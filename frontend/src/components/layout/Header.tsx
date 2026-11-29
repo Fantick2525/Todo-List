@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Bell, ChevronDown, ChevronUp } from 'lucide-react';
+import { Search, Bell, ChevronDown, ChevronUp, X, Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTasks } from '../../context/TaskContext';
 import { NotificationDropdown } from '../notifications/NotificationDropdown';
@@ -11,9 +11,10 @@ import { formatShortTaskDate, isTaskOverdue, parseTaskDate } from '../../utils/d
 interface HeaderProps {
   onNavigate: (page: 'home' | 'board' | 'profile' | 'reports') => void;
   onOpenAuth?: (mode: 'login' | 'register') => void;
+  onToggleSidebar?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth }) => {
+export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth, onToggleSidebar }) => {
   const { isAuthenticated, user, notificationSettings } = useAuth();
   const { tasks, searchQuery, setSearchQuery } = useTasks();
 
@@ -85,8 +86,18 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth }) => {
 
   return (
     <header className="h-18 bg-white border-b border-gray-100 px-6 sm:px-8 flex items-center justify-between sticky top-0 z-30 shadow-sm">
-      {/* Left: Brand Logo */}
-      <div className="flex items-center gap-8">
+      {/* Left: Mobile Menu & Brand Logo */}
+      <div className="flex items-center gap-3 sm:gap-8">
+        {onToggleSidebar && (
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            className="md:hidden p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-colors"
+            aria-label="Меню проектов"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        )}
         <button
           onClick={() => onNavigate('home')}
           className="text-2xl font-extrabold text-[#173778] tracking-tight hover:opacity-90 transition-opacity focus:outline-none"
@@ -104,8 +115,18 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth }) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Поиск задач..."
-            className="block w-full pl-10 pr-4 py-2 border border-[#bfdbfe]/60 rounded-xl bg-[#eef4ff]/50 text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8] transition-all"
+            className="block w-full pl-10 pr-9 py-2 border border-[#bfdbfe]/60 rounded-xl bg-[#eef4ff]/50 text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8] transition-all"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Очистить поиск"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 
