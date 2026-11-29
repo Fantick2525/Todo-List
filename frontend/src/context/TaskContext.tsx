@@ -29,6 +29,11 @@ interface TaskContextType {
   addSubtask: (taskId: string | number, title: string) => Promise<Task>;
   emptyTrash: () => Promise<void>;
   refreshTasks: () => Promise<void>;
+  pickedTaskIds: (string | number)[];
+  togglePickTask: (id: string | number) => void;
+  clearPickedTasks: () => void;
+  moveTasksToStatus: (ids: (string | number)[], targetStatus: Task['status']) => Promise<void>;
+  moveTasksToProject: (ids: (string | number)[], projectId: string) => Promise<void>;
 }
 
 const TaskContext = createContext<TaskContextType | undefined>(undefined);
@@ -42,6 +47,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [priorityFilter, setPriorityFilter] = useState<TaskBoardFilter>('all');
   const [sortBy, setSortBy] = useState<TaskSortBy>('default');
+  const [pickedTaskIds, setPickedTaskIds] = useState<(string | number)[]>([]);
 
   const refreshTasks = async () => {
     try {
@@ -152,6 +158,64 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const togglePickTask = (id: string | number) => {
+    setPickedTaskIds((prev) =>
+      prev.some((x) => String(x) === String(id))
+        ? prev.filter((x) => String(x) !== String(id))
+        : [...prev, id]
+    );
+  };
+
+  const clearPickedTasks = () => {
+    setPickedTaskIds([]);
+  };
+
+  const moveTasksToStatus = async (ids: (string | number)[], targetStatus: Task['status']) => {
+    for (const id of ids) {
+      const task = tasks.find((t) => String(t.id) === String(id));
+      if (!task || task.status === targetStatus) continue;
+      if (targetStatus === 'completed') {
+        await tasksApi.completeTask(task.id);
+      } else if (targetStatus === 'deleted') {
+        await tasksApi.deleteTask(task.id);
+      } else if (targetStatus === 'active') {
+        if (task.status === 'deleted') {
+          await tasksApi.restoreTask(task.id);
+        } else {
+          await tasksApi.updateTask(task.id, { status: 'active' });
+        }
+      }
+    }
+    await refreshTasks();
+    setPickedTaskIds([]);
+    if (ids.length > 0) {
+      await notifyBoardAction(
+        `Перенесено задач: ${ids.length}`,
+        'success',
+        'Массовое изменение',
+        `Перемещено задач: ${ids.length}`
+      );
+    }
+  };
+
+  const moveTasksToProject = async (ids: (string | number)[], projectId: string) => {
+    for (const id of ids) {
+      const task = tasks.find((t) => String(t.id) === String(id));
+      if (!task || task.project_id === projectId) continue;
+      await tasksApi.updateTask(task.id, { project_id: projectId });
+    }
+    await refreshTasks();
+    setPickedTaskIds([]);
+    if (ids.length > 0) {
+      await notifyBoardAction(
+        `Перенесено в папку: ${ids.length}`,
+        'success',
+        'Перенос в проект',
+        `В папку перемещено задач: ${ids.length}`
+      );
+    }
+  };
+
   // Фильтрация по текущему проекту, поисковому запросу и приоритету/просрочке + сортировка
   const PRIORITY_WEIGHT: Record<Priority, number> = { high: 3, medium: 2, low: 1 };
   const filteredTasks = tasks
@@ -207,6 +271,11 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addSubtask,
         emptyTrash,
         refreshTasks,
+        pickedTaskIds,
+        togglePickTask,
+        clearPickedTasks,
+        moveTasksToStatus,
+        moveTasksToProject,
       }}
     >
       {children}

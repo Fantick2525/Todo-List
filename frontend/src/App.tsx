@@ -7,6 +7,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { Footer } from './components/layout/Footer';
+import { HandStackOverlay } from './components/board/HandStackOverlay';
 import { BoardPage } from './pages/BoardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ReportsPage } from './pages/ReportsPage';
@@ -105,6 +106,7 @@ function MainLayout() {
 
       {/* Footer */}
       <Footer />
+      <HandStackOverlay />
     </div>
   );
 }

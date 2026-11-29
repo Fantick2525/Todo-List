@@ -115,3 +115,8 @@ html.dark select {
   color: #f1f5f9 !important;
   border-color: #334155 !important;
 }
+
+body.hand-grabbing,
+body.hand-grabbing * {
+  cursor: grabbing !important;
+}
