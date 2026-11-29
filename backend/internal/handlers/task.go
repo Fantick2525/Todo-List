@@ -34,8 +34,7 @@ func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
 	}
 	task.DateCreated = time.Now()
 
-	query := `INSERT INTO tasks (user_id, name, description, deadline, priority, status, date_created) 
-	          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`
+	query := `INSERT INTO tasks (user_id, name, description, deadline, priority, status, date_created) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`
 
 	var deadline interface{} = nil
 	if !task.Deadline.IsZero() {
@@ -61,8 +60,7 @@ func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, _ := strconv.Atoi(userIDStr)
 
-	query := `SELECT id, user_id, name, description, deadline, priority, status, date_created 
-	          FROM tasks WHERE user_id = $1 AND status != 'deleted'`
+	query := `SELECT id, user_id, name, description, deadline, priority, status, date_created FROM tasks WHERE user_id = $1 AND status != 'deleted'`
 
 	rows, err := database.DB.Query(query, userID)
 	if err != nil {
@@ -103,8 +101,7 @@ func (h *TaskHandler) UpdateTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	query := `UPDATE tasks SET name=$1, description=$2, priority=$3, deadline=$4 
-	          WHERE id=$5 AND user_id=$6`
+	query := `UPDATE tasks SET name=$1, description=$2, priority=$3, deadline=$4 WHERE id=$5 AND user_id=$6`
 
 	var deadline interface{} = nil
 	if !task.Deadline.IsZero() {
