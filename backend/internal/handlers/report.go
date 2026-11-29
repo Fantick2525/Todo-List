@@ -25,6 +25,28 @@ type ReportResponse struct {
 	HighPriority   int `json:"high_priority"`
 }
 
+func buildPeriodFilter(startStr, endStr string, startArgIdx int) (string, []interface{}) {
+	filter := ""
+	args := []interface{}{}
+	idx := startArgIdx
+
+	if startStr != "" {
+		if _, err := time.Parse("2006-01-02", startStr); err == nil {
+			filter += fmt.Sprintf(" AND COALESCE(deadline, date_created) >= $%d::date", idx)
+			args = append(args, startStr)
+			idx++
+		}
+	}
+	if endStr != "" {
+		if _, err := time.Parse("2006-01-02", endStr); err == nil {
+			filter += fmt.Sprintf(" AND COALESCE(deadline, date_created) < ($%d::date + INTERVAL '1 day')", idx)
+			args = append(args, endStr)
+			idx++
+		}
+	}
+	return filter, args
+}
+
 func (h *ReportHandler) GetReport(w http.ResponseWriter, r *http.Request) {
 	userIDStr, ok := r.Context().Value("userID").(string)
 	if !ok {
@@ -33,23 +55,28 @@ func (h *ReportHandler) GetReport(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, _ := strconv.Atoi(userIDStr)
 
+	startStr := r.URL.Query().Get("start")
+	endStr := r.URL.Query().Get("end")
+	periodFilter, periodArgs := buildPeriodFilter(startStr, endStr, 2)
+	args := append([]interface{}{userID}, periodArgs...)
+
 	report := ReportResponse{}
 
-	// Всего задач
-	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status != 'deleted'", userID).Scan(&report.TotalTasks)
+	// Всего задач за период
+	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status != 'deleted'"+periodFilter, args...).Scan(&report.TotalTasks)
 
-	// Выполненные
-	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'completed'", userID).Scan(&report.CompletedTasks)
+	// Выполненные за период
+	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'completed'"+periodFilter, args...).Scan(&report.CompletedTasks)
 
-	// Активные
-	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'active'", userID).Scan(&report.ActiveTasks)
+	// Активные за период
+	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'active'"+periodFilter, args...).Scan(&report.ActiveTasks)
 
-	// Просроченные
-	queryOverdue := `SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'active' AND deadline IS NOT NULL AND deadline < NOW()`
-	database.DB.QueryRow(queryOverdue, userID).Scan(&report.OverdueTasks)
+	// Просроченные за период
+	queryOverdue := `SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'active' AND deadline IS NOT NULL AND deadline < NOW()` + periodFilter
+	database.DB.QueryRow(queryOverdue, args...).Scan(&report.OverdueTasks)
 
-	// Высокий приоритет
-	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND priority = 'high' AND status != 'deleted'", userID).Scan(&report.HighPriority)
+	// Высокий приоритет за период
+	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND priority = 'high' AND status != 'deleted'"+periodFilter, args...).Scan(&report.HighPriority)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(report)
@@ -64,11 +91,16 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 	}
 	userID, _ := strconv.Atoi(userIDStr)
 
+	startStr := r.URL.Query().Get("start")
+	endStr := r.URL.Query().Get("end")
+	periodFilter, periodArgs := buildPeriodFilter(startStr, endStr, 2)
+	args := append([]interface{}{userID}, periodArgs...)
+
 	var total, completed, active, overdue int
-	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status != 'deleted'", userID).Scan(&total)
-	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status = 'completed'", userID).Scan(&completed)
-	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status = 'active'", userID).Scan(&active)
-	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status = 'active' AND deadline IS NOT NULL AND deadline < NOW()", userID).Scan(&overdue)
+	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status != 'deleted'"+periodFilter, args...).Scan(&total)
+	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status = 'completed'"+periodFilter, args...).Scan(&completed)
+	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status = 'active'"+periodFilter, args...).Scan(&active)
+	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id=$1 AND status = 'active' AND deadline IS NOT NULL AND deadline < NOW()"+periodFilter, args...).Scan(&overdue)
 
 	pdf := fpdf.New("P", "mm", "A4", "")
 	pdf.AddUTF8FontFromBytes("DejaVu", "", assets.DejaVuSans)
@@ -105,8 +137,8 @@ func (h *ReportHandler) DownloadReportPDF(w http.ResponseWriter, r *http.Request
 	pdf.CellFormat(32, 10, "Дедлайн", "1", 1, "C", true, 0, "")
 
 	rows, err := database.DB.Query(
-		"SELECT id, name, status, priority, deadline FROM tasks WHERE user_id=$1 AND status != 'deleted' ORDER BY id DESC",
-		userID,
+		"SELECT id, name, status, priority, deadline FROM tasks WHERE user_id=$1 AND status != 'deleted'"+periodFilter+" ORDER BY id DESC",
+		args...,
 	)
 	if err != nil {
 		log.Println("Ошибка БД при генерации PDF:", err)
