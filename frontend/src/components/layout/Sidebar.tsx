@@ -15,7 +15,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenNewProjectModal,
 }) => {
   const { projects, renameProject, deleteProject } = useProjects();
-  const { activeProjectId, setActiveProjectId } = useTasks();
+  const { tasks, activeProjectId, setActiveProjectId } = useTasks();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
 
@@ -49,6 +49,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ) : (
             projects.map((project) => {
               const isActive = currentPage === 'board' && activeProjectId === project.id;
+              const activeCount = tasks.filter(
+                (t) => t.project_id === project.id && (t.status === 'active' || !t.status)
+              ).length;
               return (
                 <div
                   key={project.id}
@@ -86,7 +89,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         className="w-full px-1.5 py-0.5 rounded bg-white text-gray-900 border border-[#1d5bd8] text-xs font-semibold focus:outline-none"
                       />
                     ) : (
-                      <span className="truncate">{project.name}</span>
+                      <>
+                        <span className="truncate">{project.name}</span>
+                        <span
+                          className={`ml-auto text-[11px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                            isActive
+                              ? 'bg-[#1d4ed8]/15 text-[#1d4ed8]'
+                              : 'bg-gray-100 text-gray-500'
+                          }`}
+                        >
+                          {activeCount}
+                        </span>
+                      </>
                     )}
                   </button>
                   <div className="flex items-center gap-0.5 shrink-0">

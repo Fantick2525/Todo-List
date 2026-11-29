@@ -8,13 +8,15 @@ interface NewProjectModalProps {
 }
 
 export const NewProjectModal: React.FC<NewProjectModalProps> = ({ isOpen, onClose }) => {
-  const { createProject } = useProjects();
+  const { projects, createProject } = useProjects();
   const { setActiveProjectId } = useTasks();
   const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
+    setError(null);
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !loading) onClose();
     };
@@ -26,11 +28,21 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ isOpen, onClos
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    const trimmed = name.trim();
+    if (!trimmed) return;
 
+    const isDuplicate = projects.some(
+      (p) => p.name.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (isDuplicate) {
+      setError('Папка с таким названием уже существует');
+      return;
+    }
+
+    setError(null);
     setLoading(true);
     try {
-      const created = await createProject(name.trim());
+      const created = await createProject(trimmed);
       setActiveProjectId(created.id);
       setName('');
       onClose();
@@ -62,10 +74,20 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ isOpen, onClos
               required
               autoFocus
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (error) setError(null);
+              }}
               placeholder="Введите название"
-              className="w-full px-4 py-3 rounded-2xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8] transition-all"
+              className={`w-full px-4 py-3 rounded-2xl border text-sm focus:outline-none focus:ring-2 transition-all ${
+                error
+                  ? 'border-[#ef4444] focus:ring-[#ef4444]/30 focus:border-[#ef4444]'
+                  : 'border-gray-300 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8]'
+              }`}
             />
+            {error && (
+              <p className="mt-2 text-xs font-semibold text-[#ef4444]">{error}</p>
+            )}
           </div>
 
           <div className="flex items-center justify-center gap-4 pt-4">
