@@ -322,7 +322,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
                   setLoginInput(e.target.value);
                   clearErrors();
                 }}
-                placeholder="mr_sasha"
+                placeholder="ivan_ivanov"
                 className={getInputClass('login')}
               />
             </div>
@@ -378,7 +378,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
                   setLoginInput(e.target.value);
                   clearErrors();
                 }}
-                placeholder="mr_sasha"
+                placeholder="ivan_ivanov"
                 className={getInputClass('login')}
               />
             </div>
@@ -395,7 +395,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
                   setEmail(e.target.value);
                   clearErrors();
                 }}
-                placeholder="you@student.ru"
+                placeholder="ivan@gmail.com"
                 className={getInputClass('email')}
               />
             </div>
@@ -464,7 +464,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
                   setEmail(e.target.value);
                   clearErrors();
                 }}
-                placeholder="you@student.ru"
+                placeholder="ivan@gmail.com"
                 className={getInputClass('email')}
               />
             </div>

@@ -1,12 +1,11 @@
 import axios, { AxiosError } from 'axios';
-import { Task, UserProfile, NotificationSettings, Project } from '../types';
+import { Task, UserProfile, NotificationSettings, Project, ReportData } from '../types';
 import {
   INITIAL_TASKS,
   INITIAL_PROJECTS,
   INITIAL_USER,
   INITIAL_NOTIFICATION_SETTINGS,
   INITIAL_NOTIFICATIONS,
-  INITIAL_REPORT,
 } from '../mocks/initialData';
 
 // Базовый клиент Axios, использующий настроенный Vite Proxy на http://localhost:8080
@@ -437,12 +436,92 @@ export const notificationsApi = {
   },
 };
 
+interface BackendReportResponse {
+  total_tasks: number;
+  completed_tasks: number;
+  active_tasks: number;
+  overdue_tasks: number;
+  high_priority: number;
+}
+
+const formatDisplayPeriodDate = (isoDate?: string): string => {
+  if (!isoDate) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate;
+  return `${match[3]}.${match[2]}.${match[1]}`;
+};
+
+const buildDailyStats = (tasks: Task[], start?: string, end?: string) => {
+  const byDay = new Map<string, { total: number; completed: number }>();
+
+  for (const task of tasks) {
+    if (task.status === 'deleted') continue;
+    const rawDate = (task.deadline || task.date_created || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) continue;
+    if (start && rawDate < start) continue;
+    if (end && rawDate > end) continue;
+
+    const entry = byDay.get(rawDate) || { total: 0, completed: 0 };
+    entry.total += 1;
+    if (task.status === 'completed') entry.completed += 1;
+    byDay.set(rawDate, entry);
+  }
+
+  return Array.from(byDay.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, counts]) => ({
+      date: `${date.slice(8, 10)}.${date.slice(5, 7)}`,
+      percentage: counts.total > 0 ? Math.round((counts.completed / counts.total) * 100) : 0,
+    }));
+};
+
 // ----------------------------------------------------
-// REPORTS API
-// TODO: подключить к API бэкенда (GET /api/reports?start=...&end=...)
+// REPORTS API (Интеграция с Go Backend: GET /api/reports)
 // ----------------------------------------------------
 export const reportsApi = {
-  getReports: async () => {
-    return INITIAL_REPORT;
+  getReports: async (start?: string, end?: string): Promise<ReportData> => {
+    const localTasks = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+
+    try {
+      const res = await apiClient.get<BackendReportResponse>('/api/reports', {
+        params: {
+          ...(start ? { start } : {}),
+          ...(end ? { end } : {}),
+        },
+      });
+      const data = res.data;
+      const totalTasks = data.total_tasks ?? 0;
+      const completedTasks = data.completed_tasks ?? 0;
+
+      return {
+        periodStart: formatDisplayPeriodDate(start) || 'Весь период',
+        periodEnd: formatDisplayPeriodDate(end) || 'Сегодня',
+        totalTasks,
+        completedTasks,
+        activeTasks: data.active_tasks ?? 0,
+        overdueTasks: data.overdue_tasks ?? 0,
+        highPriority: data.high_priority ?? 0,
+        progressPercent: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
+        dailyStats: buildDailyStats(localTasks, start, end),
+      };
+    } catch {
+      // Офлайн-расчет по локальным задачам при недоступном бэкенде
+      const visible = localTasks.filter((t) => t.status !== 'deleted');
+      const totalTasks = visible.length;
+      const completedTasks = visible.filter((t) => t.status === 'completed').length;
+      const activeTasks = visible.filter((t) => t.status === 'active' || !t.status).length;
+      const highPriority = visible.filter((t) => t.priority === 'high').length;
+
+      return {
+        periodStart: formatDisplayPeriodDate(start) || 'Весь период',
+        periodEnd: formatDisplayPeriodDate(end) || 'Сегодня',
+        totalTasks,
+        completedTasks,
+        activeTasks,
+        highPriority,
+        progressPercent: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
+        dailyStats: buildDailyStats(visible, start, end),
+      };
+    }
   },
 };

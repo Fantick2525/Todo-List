@@ -56,6 +56,9 @@ export interface ReportData {
   periodEnd: string;
   totalTasks: number;
   completedTasks: number;
+  activeTasks?: number;
+  overdueTasks?: number;
+  highPriority?: number;
   progressPercent: number;
   dailyStats: {
     date: string;
