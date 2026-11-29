@@ -19,7 +19,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { projects, renameProject, deleteProject } = useProjects();
-  const { tasks, activeProjectId, setActiveProjectId, updateTask } = useTasks();
+  const { tasks, activeProjectId, setActiveProjectId, updateTask, pickedTaskIds, moveTasksToProject } = useTasks();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [dragOverProjectId, setDragOverProjectId] = useState<string | null>(null);
@@ -97,7 +97,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <button
-                    onClick={() => {
+                    onClick={async () => {
+                      if (pickedTaskIds.length > 0) {
+                        await moveTasksToProject(pickedTaskIds, project.id);
+                      }
                       setActiveProjectId(project.id);
                       onNavigate('board');
                     }}

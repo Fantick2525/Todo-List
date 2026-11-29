@@ -30,9 +30,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const [showDeadlineInput, setShowDeadlineInput] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
-  const { deleteTask, completeTask, restoreTask, toggleSubtask, addSubtask, updateTask } =
+  const { deleteTask, completeTask, restoreTask, toggleSubtask, addSubtask, updateTask, pickedTaskIds, togglePickTask } =
     useTasks();
   const { projects } = useProjects();
+  const isPicked = pickedTaskIds.some((id) => String(id) === String(task.id));
 
   // Синхронизируем поля редактора при обновлении задачи с сервера
   useEffect(() => {
@@ -103,24 +104,43 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   return (
     <div
       draggable={!isEditing}
+      onClick={(e) => {
+        if (isEditing) return;
+        const target = e.target as HTMLElement;
+        if (target.closest('button, input, textarea, select, a, label')) return;
+        e.stopPropagation();
+        togglePickTask(task.id);
+      }}
       onDragStart={(e) => {
         if (isEditing) return;
         e.dataTransfer.setData('text/plain', String(task.id));
+        if (isPicked && pickedTaskIds.length > 1) {
+          e.dataTransfer.setData('application/x-task-ids', JSON.stringify(pickedTaskIds));
+        }
         e.dataTransfer.effectAllowed = 'move';
       }}
       className={`rounded-2xl shadow-sm border border-l-[5px] ${getBorderColor()} ${
         isOverdue
           ? 'bg-red-50/70 border-red-300'
           : 'bg-white border-gray-200/90'
-      } ${!isEditing ? 'cursor-grab active:cursor-grabbing' : ''} p-4 transition-all duration-200 hover:shadow-md relative overflow-hidden`}
+      } ${isPicked ? 'ring-2 ring-[#1d5bd8] shadow-md' : ''} ${
+        !isEditing ? 'cursor-grab active:cursor-grabbing' : ''
+      } p-4 transition-all duration-200 hover:shadow-md relative overflow-hidden`}
     >
-      {/* Top Header: Badge & Overdue Tag */}
+      {/* Top Header: Badge, Picked & Overdue Tag */}
       <div className="flex items-center justify-between gap-2 mb-2.5">
-        <Badge
-          type={
-            isCompleted ? 'Готово' : isDeleted ? 'Удалена' : task.priority
-          }
-        />
+        <div className="flex items-center gap-1.5">
+          <Badge
+            type={
+              isCompleted ? 'Готово' : isDeleted ? 'Удалена' : task.priority
+            }
+          />
+          {isPicked && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1d5bd8] text-white">
+              В руке
+            </span>
+          )}
+        </div>
         {isOverdue && (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fee2e2] text-[#dc2626]">
             Просрочена

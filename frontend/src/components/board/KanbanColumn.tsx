@@ -19,12 +19,13 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   dotColor,
   isLoading = false,
 }) => {
-  const { tasks: allTasks, completeTask, deleteTask, restoreTask, updateTask, emptyTrash, createTask, activeProjectId } = useTasks();
+  const { tasks: allTasks, completeTask, deleteTask, restoreTask, updateTask, emptyTrash, createTask, activeProjectId, pickedTaskIds, moveTasksToStatus } = useTasks();
   const [isDragOver, setIsDragOver] = useState(false);
   const [isQuickAdding, setIsQuickAdding] = useState(false);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickLoading, setQuickLoading] = useState(false);
   const [pendingDeleteTask, setPendingDeleteTask] = useState<Task | null>(null);
+  const [pendingDeleteBatchIds, setPendingDeleteBatchIds] = useState<(string | number)[] | null>(null);
   const [isConfirmEmptyTrashOpen, setIsConfirmEmptyTrashOpen] = useState(false);
 
   const handleQuickAdd = async (e: React.FormEvent) => {
@@ -64,6 +65,24 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragOver(false);
+
+    const batchJson = e.dataTransfer.getData('application/x-task-ids');
+    if (batchJson) {
+      try {
+        const ids = JSON.parse(batchJson) as (string | number)[];
+        if (Array.isArray(ids) && ids.length > 0) {
+          if (status === 'deleted') {
+            setPendingDeleteBatchIds(ids);
+          } else {
+            await moveTasksToStatus(ids, status);
+          }
+          return;
+        }
+      } catch {
+        // fallback to single id
+      }
+    }
+
     const draggedId = e.dataTransfer.getData('text/plain');
     if (!draggedId) return;
 
@@ -83,13 +102,30 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
     }
   };
 
+  const handleColumnClick = async (e: React.MouseEvent<HTMLDivElement>) => {
+    if (pickedTaskIds.length === 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, textarea, select, a, label')) return;
+
+    if (status === 'deleted') {
+      setPendingDeleteBatchIds(pickedTaskIds);
+    } else {
+      await moveTasksToStatus(pickedTaskIds, status);
+    }
+  };
+
   return (
     <div
+      onClick={handleColumnClick}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={`flex-1 min-w-[280px] max-w-[380px] flex flex-col gap-3 rounded-2xl p-2 -m-2 transition-colors ${
-        isDragOver ? 'bg-blue-50/70 ring-2 ring-[#1d5bd8]/40' : ''
+        isDragOver
+          ? 'bg-blue-50/70 ring-2 ring-[#1d5bd8]/40'
+          : pickedTaskIds.length > 0
+          ? 'hover:bg-blue-50/50 hover:ring-2 hover:ring-[#1d5bd8]/30'
+          : ''
       }`}
     >
       {/* Column Header */}
@@ -186,6 +222,19 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
           }
         }}
         onClose={() => setPendingDeleteTask(null)}
+      />
+
+      {/* Подтверждение переноса группы задач в корзину */}
+      <ConfirmDeleteModal
+        isOpen={!!pendingDeleteBatchIds && pendingDeleteBatchIds.length > 0}
+        title={`Удалить выбранные задачи (${pendingDeleteBatchIds?.length || 0} шт.)?`}
+        description={`Выбранные задачи (${pendingDeleteBatchIds?.length || 0} шт.) будут перемещены в колонку «Удалены». Вы сможете восстановить их позже.`}
+        onConfirm={async () => {
+          if (pendingDeleteBatchIds) {
+            await moveTasksToStatus(pendingDeleteBatchIds, 'deleted');
+          }
+        }}
+        onClose={() => setPendingDeleteBatchIds(null)}
       />
 
       {/* Подтверждение очистки корзины */}
