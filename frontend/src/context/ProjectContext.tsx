@@ -3,6 +3,7 @@ import { Project } from '../types';
 import { projectsApi } from '../api';
 import { useTasks } from './TaskContext';
 import { useAuth } from './AuthContext';
+import { useTaskBoardSocket } from '../hooks/useTaskBoardSocket';
 
 interface ProjectContextType {
   projects: Project[];
@@ -16,7 +17,7 @@ const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
 export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projects, setProjects] = useState<Project[]>([]);
-  const { activeProjectId, setActiveProjectId } = useTasks();
+  const { activeProjectId, setActiveProjectId, refreshTasks } = useTasks();
   const { token } = useAuth();
 
   const loadProjects = async () => {
@@ -32,6 +33,15 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     loadProjects();
   }, [token]);
+
+  useTaskBoardSocket(token, {
+    onTasksUpdated: () => {
+      refreshTasks();
+    },
+    onProjectsUpdated: () => {
+      loadProjects();
+    },
+  });
 
   const createProject = async (name: string) => {
     const created = await projectsApi.createProject(name);
