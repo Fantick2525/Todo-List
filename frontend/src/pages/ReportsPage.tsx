@@ -91,9 +91,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
       </h1>
 
       {/* 3 Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
         {/* Card 1: Всего задач */}
-        <div className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 border-t-4 border-t-[#1d5bd8] shadow-sm">
           <div className="text-sm font-semibold text-gray-500 mb-2">
             Всего задач
           </div>
@@ -103,21 +103,21 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
         </div>
 
         {/* Card 2: Выполнено */}
-        <div className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 border-t-4 border-t-[#22c55e] shadow-sm">
           <div className="text-sm font-semibold text-gray-500 mb-2">
             Выполнено
           </div>
-          <div className="text-4xl sm:text-5xl font-extrabold text-gray-900">
+          <div className="text-4xl sm:text-5xl font-extrabold text-[#16a34a]">
             {report.completedTasks}
           </div>
         </div>
 
         {/* Card 3: Прогресс */}
-        <div className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 border-t-4 border-t-[#6366f1] shadow-sm">
           <div className="text-sm font-semibold text-gray-500 mb-2">
             Прогресс
           </div>
-          <div className="text-4xl sm:text-5xl font-extrabold text-gray-900">
+          <div className="text-4xl sm:text-5xl font-extrabold text-[#1d5bd8]">
             {report.progressPercent}%
           </div>
         </div>

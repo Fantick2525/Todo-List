@@ -96,6 +96,13 @@ func main() {
 			http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
 		}
 	})
+	protectedMux.HandleFunc("/reports/pdf", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			reportHandler.DownloadReportPDF(w, r)
+		} else {
+			http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
+		}
+	})
 
 	// Подключаем Middleware
 	mux.Handle("/api/", http.StripPrefix("/api", middleware.AuthMiddleware(jwtKey)(protectedMux)))
