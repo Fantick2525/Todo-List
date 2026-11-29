@@ -21,12 +21,12 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const buildInitials = (value: string): string => {
   const parts = value.trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}.`.toUpperCase();
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   }
   if (parts.length === 1) {
-    return `${parts[0].slice(0, 2)}.`.toUpperCase();
+    return parts[0][0].toUpperCase();
   }
-  return 'П.';
+  return 'П';
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -96,7 +96,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const savedProfile = await userApi.updateProfile({
       login: cleanLogin,
       name: nextName,
-      initials: existing.initials && existing.initials !== 'П.' ? existing.initials : buildInitials(nextName),
+      initials: existing.initials && existing.initials !== 'П' && existing.initials !== 'П.'
+        ? existing.initials.replace(/\.$/, '')
+        : buildInitials(nextName),
     });
     setUser(savedProfile);
     setToken(res.token);

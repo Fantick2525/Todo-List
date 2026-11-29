@@ -78,7 +78,7 @@ export const INITIAL_USER: UserProfile = {
   name: '',
   email: '',
   phone: '',
-  initials: 'П.',
+  initials: 'П',
 };
 
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [];

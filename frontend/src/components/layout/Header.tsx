@@ -205,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth, onToggle
                 {user.avatar ? (
                   <img src={user.avatar} alt={user.name || user.login} className="w-full h-full object-cover" />
                 ) : (
-                  user.initials || 'П.'
+                  (user.initials || 'П').replace(/\.$/, '')
                 )}
               </div>
               <span className="font-semibold text-gray-900 text-sm hidden sm:inline">

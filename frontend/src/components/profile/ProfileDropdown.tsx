@@ -43,7 +43,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
           {user.avatar ? (
             <img src={user.avatar} alt={user.name || user.login} className="w-full h-full object-cover" />
           ) : (
-            user.initials || 'П.'
+            (user.initials || 'П').replace(/\.$/, '')
           )}
         </div>
         <div className="overflow-hidden">
