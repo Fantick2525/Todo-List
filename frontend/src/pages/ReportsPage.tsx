@@ -5,14 +5,38 @@ interface ReportsPageProps {
   onBack: () => void;
 }
 
+const getDefaultPeriod = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return {
+    start: `${year}-${month}-01`,
+    end: `${year}-${month}-${day}`,
+  };
+};
+
 export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
+  const defaultPeriod = getDefaultPeriod();
   const [report] = useState(INITIAL_REPORT);
-  const [startDate, setStartDate] = useState('01.05.2025');
-  const [endDate, setEndDate] = useState('19.05.2025');
+  const [startDate, setStartDate] = useState(defaultPeriod.start);
+  const [endDate, setEndDate] = useState(defaultPeriod.end);
+  const [dateError, setDateError] = useState<string | null>(null);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
 
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
+    setDateError(null);
+
+    if (!startDate || !endDate) {
+      setDateError('Укажите начало и конец периода');
+      return;
+    }
+    if (startDate > endDate) {
+      setDateError('Дата начала периода не может быть позже даты окончания');
+      return;
+    }
+
     // TODO: подключить к API бэкенда для фильтрации отчетов за выбранный период
     console.log('Генерация отчета за период:', startDate, '—', endDate);
   };
@@ -130,11 +154,17 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
                 Начало периода
               </label>
               <input
-                type="text"
+                type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                placeholder="01.05.2025"
-                className="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-1 focus:ring-[#1d5bd8] focus:border-[#1d5bd8]"
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                  setDateError(null);
+                }}
+                className={`w-full px-4 py-2.5 rounded-xl border text-sm bg-white cursor-pointer focus:outline-none focus:ring-1 ${
+                  dateError
+                    ? 'border-[#ef4444] focus:ring-[#ef4444]'
+                    : 'border-gray-300 focus:ring-[#1d5bd8] focus:border-[#1d5bd8]'
+                }`}
               />
             </div>
 
@@ -143,11 +173,17 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
                 Конец периода
               </label>
               <input
-                type="text"
+                type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                placeholder="19.05.2025"
-                className="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-1 focus:ring-[#1d5bd8] focus:border-[#1d5bd8]"
+                onChange={(e) => {
+                  setEndDate(e.target.value);
+                  setDateError(null);
+                }}
+                className={`w-full px-4 py-2.5 rounded-xl border text-sm bg-white cursor-pointer focus:outline-none focus:ring-1 ${
+                  dateError
+                    ? 'border-[#ef4444] focus:ring-[#ef4444]'
+                    : 'border-gray-300 focus:ring-[#1d5bd8] focus:border-[#1d5bd8]'
+                }`}
               />
             </div>
           </div>
@@ -159,6 +195,12 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
             Сгенерировать отчет
           </button>
         </form>
+
+        {dateError && (
+          <div className="mt-3 text-xs font-semibold text-[#ef4444]">
+            {dateError}
+          </div>
+        )}
       </div>
     </div>
   );
