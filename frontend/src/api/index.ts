@@ -524,4 +524,57 @@ export const reportsApi = {
       };
     }
   },
+
+  // Скачивание PDF-отчета с сервера через Blob: GET /api/reports/pdf
+  downloadReportPdf: async (start?: string, end?: string): Promise<void> => {
+    try {
+      const res = await apiClient.get<Blob>('/api/reports/pdf', {
+        params: {
+          ...(start ? { start } : {}),
+          ...(end ? { end } : {}),
+        },
+        responseType: 'blob',
+      });
+
+      const blob = new Blob([res.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `report_${start || 'all'}_${end || 'now'}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      throw new Error('Экспорт в PDF недоступен на сервере. Используйте выгрузку в CSV');
+    }
+  },
+
+  // Запасной экспорт отчета в CSV на клиенте (UTF-8 с BOM для корректного открытия в Excel)
+  downloadReportCsv: (report: ReportData): void => {
+    const rows = [
+      ['Показатель', 'Значение'],
+      ['Период', `${report.periodStart} - ${report.periodEnd}`],
+      ['Всего задач', String(report.totalTasks)],
+      ['Выполнено', String(report.completedTasks)],
+      ['Активные', String(report.activeTasks ?? 0)],
+      ['Просроченные', String(report.overdueTasks ?? 0)],
+      ['Высокий приоритет', String(report.highPriority ?? 0)],
+      ['Прогресс (%)', String(report.progressPercent)],
+      [],
+      ['Дата', 'Выполнение (%)'],
+      ...report.dailyStats.map((item) => [item.date, String(item.percentage)]),
+    ];
+
+    const csvContent = '\uFEFF' + rows.map((r) => r.join(';')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'report.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import { INITIAL_REPORT } from '../mocks/initialData';
 import { reportsApi } from '../api';
 import { ReportData } from '../types';
@@ -26,6 +26,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
   const [endDate, setEndDate] = useState(defaultPeriod.end);
   const [dateError, setDateError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
 
   const loadReport = async (start: string, end: string) => {
@@ -59,6 +60,18 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
     }
 
     await loadReport(startDate, endDate);
+  };
+
+  const handleDownloadPdf = async () => {
+    setDateError(null);
+    setDownloadingPdf(true);
+    try {
+      await reportsApi.downloadReportPdf(startDate, endDate);
+    } catch (err: unknown) {
+      setDateError((err as Error).message || 'Не удалось скачать PDF-отчет');
+    } finally {
+      setDownloadingPdf(false);
+    }
   };
 
   return (
@@ -299,14 +312,39 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#1d5bd8] text-white text-sm font-bold shadow-sm hover:bg-[#1a50c0] transition-colors focus:outline-none shrink-0 disabled:opacity-60 inline-flex items-center justify-center gap-2"
-          >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{loading ? 'Загрузка...' : 'Сгенерировать отчет'}</span>
-          </button>
+          <div className="w-full sm:w-auto flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex-1 sm:flex-initial px-6 py-2.5 rounded-xl bg-[#1d5bd8] text-white text-sm font-bold shadow-sm hover:bg-[#1a50c0] transition-colors focus:outline-none disabled:opacity-60 inline-flex items-center justify-center gap-2"
+            >
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{loading ? 'Загрузка...' : 'Сгенерировать отчет'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={downloadingPdf}
+              onClick={handleDownloadPdf}
+              className="px-4 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors focus:outline-none disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+            >
+              {downloadingPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              <span>Скачать PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => reportsApi.downloadReportCsv(report)}
+              className="px-4 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors focus:outline-none inline-flex items-center justify-center gap-1.5"
+            >
+              <Download className="w-4 h-4" />
+              <span>CSV</span>
+            </button>
+          </div>
         </form>
 
         {dateError && (
