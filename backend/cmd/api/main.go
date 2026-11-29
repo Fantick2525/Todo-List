@@ -47,6 +47,7 @@ func main() {
 	// Инициализация обработчиков
 	authHandler := &handlers.AuthHandler{JwtKey: jwtKey}
 	taskHandler := &handlers.TaskHandler{}
+	projectHandler := &handlers.ProjectHandler{}
 	reportHandler := &handlers.ReportHandler{}
 
 	mux := http.NewServeMux()
@@ -85,6 +86,27 @@ func main() {
 			taskHandler.UpdateTask(w, r)
 		} else if r.Method == http.MethodDelete {
 			taskHandler.DeleteTask(w, r)
+		} else {
+			http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
+		}
+	})
+
+	// === Маршруты для проектов (папок) ===
+	protectedMux.HandleFunc("/projects", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			projectHandler.GetProjects(w, r)
+		} else if r.Method == http.MethodPost {
+			projectHandler.CreateProject(w, r)
+		} else {
+			http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
+		}
+	})
+
+	protectedMux.HandleFunc("/projects/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			projectHandler.UpdateProject(w, r)
+		} else if r.Method == http.MethodDelete {
+			projectHandler.DeleteProject(w, r)
 		} else {
 			http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
 		}

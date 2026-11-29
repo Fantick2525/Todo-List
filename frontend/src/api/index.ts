@@ -465,35 +465,69 @@ export const tasksApi = {
 };
 
 // ----------------------------------------------------
-// PROJECTS API
-// TODO: подключить к API бэкенда (GET /api/projects, POST /api/projects)
+// PROJECTS API (Интеграция с Go Backend: /api/projects)
 // ----------------------------------------------------
 export const projectsApi = {
   getProjects: async (): Promise<Project[]> => {
-    return getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
+    if (!localStorage.getItem('token')) {
+      return getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
+    }
+    try {
+      const res = await apiClient.get<Project[] | null>('/api/projects');
+      const serverProjects = Array.isArray(res.data) ? res.data : [];
+      setLocal(STORAGE_KEYS.PROJECTS, serverProjects);
+      return serverProjects;
+    } catch {
+      return getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
+    }
   },
 
   createProject: async (name: string): Promise<Project> => {
+    const cleanName = name.trim();
+    let created: Project;
+    if (localStorage.getItem('token')) {
+      try {
+        const res = await apiClient.post<Project>('/api/projects', { name: cleanName });
+        created = res.data;
+      } catch {
+        created = { id: 'proj_' + Date.now(), name: cleanName };
+      }
+    } else {
+      created = { id: 'proj_' + Date.now(), name: cleanName };
+    }
+
     const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
-    const newProj: Project = {
-      id: 'proj_' + Date.now(),
-      name,
-    };
-    const updated = [...current, newProj];
-    setLocal(STORAGE_KEYS.PROJECTS, updated);
-    return newProj;
+    setLocal(STORAGE_KEYS.PROJECTS, [...current, created]);
+    return created;
   },
 
   renameProject: async (id: string, name: string): Promise<Project | undefined> => {
     const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
     const clean = name.trim();
     if (!clean) return current.find((p) => p.id === id);
+
+    if (localStorage.getItem('token')) {
+      try {
+        await apiClient.put(`/api/projects/${id}`, { name: clean });
+      } catch (err) {
+        console.warn('Сервер недоступен, переименование папки локально:', err);
+      }
+    }
+
     const updated = current.map((p) => (p.id === id ? { ...p, name: clean } : p));
     setLocal(STORAGE_KEYS.PROJECTS, updated);
     return updated.find((p) => p.id === id);
   },
 
   deleteProject: async (id: string): Promise<void> => {
+    if (localStorage.getItem('token')) {
+      try {
+        await apiClient.delete(`/api/projects/${id}`);
+      } catch (err) {
+        console.warn('Сервер недоступен, удаление папки локально:', err);
+      }
+    }
+
     const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
     const updated = current.filter((p) => p.id !== id);
     setLocal(STORAGE_KEYS.PROJECTS, updated);

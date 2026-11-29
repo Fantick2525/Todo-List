@@ -62,4 +62,18 @@ func InitDB() {
 		log.Fatal("Ошибка создания таблицы tasks:", err)
 	}
 	fmt.Println("Таблица tasks готова к работе!")
+
+	// 3. Создаем таблицу проектов (папок)
+	queryProjects := `
+	CREATE TABLE IF NOT EXISTS projects (
+		id VARCHAR(100) PRIMARY KEY,
+		user_id INT NOT NULL,
+		name VARCHAR(120) NOT NULL,
+		date_created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	);`
+	_, err = DB.Exec(queryProjects)
+	if err != nil {
+		log.Fatal("Ошибка создания таблицы projects:", err)
+	}
+	fmt.Println("Таблица projects готова к работе!")
 }
