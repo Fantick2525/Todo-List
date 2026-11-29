@@ -127,20 +127,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
         !isEditing ? 'cursor-grab active:cursor-grabbing' : ''
       } p-4 transition-all duration-200 hover:shadow-md relative overflow-hidden`}
     >
-      {/* Top Header: Badge, Picked & Overdue Tag */}
+      {/* Top Header: Badge & Overdue Tag */}
       <div className="flex items-center justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-1.5">
-          <Badge
-            type={
-              isCompleted ? 'Готово' : isDeleted ? 'Удалена' : task.priority
-            }
-          />
-          {isPicked && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1d5bd8] text-white">
-              В руке
-            </span>
-          )}
-        </div>
+        <Badge
+          type={
+            isCompleted ? 'Готово' : isDeleted ? 'Удалена' : task.priority
+          }
+        />
         {isOverdue && (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fee2e2] text-[#dc2626]">
             Просрочена

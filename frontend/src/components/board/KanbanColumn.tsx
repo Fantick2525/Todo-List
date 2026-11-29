@@ -151,17 +151,26 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
 
       {/* Task List */}
       <div className="flex flex-col gap-3 min-h-[300px]">
-        {isLoading && tasks.length === 0 ? (
-          <div className="rounded-2xl border border-gray-200/80 bg-white/70 p-6 text-center text-xs font-medium text-gray-400 animate-pulse">
-            Загрузка задач...
-          </div>
-        ) : tasks.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white/40 p-6 text-center text-xs font-medium text-gray-400">
-            Задач пока нет
-          </div>
-        ) : (
-          tasks.map((task) => <TaskCard key={task.id} task={task} />)
-        )}
+        {(() => {
+          const visibleTasks = tasks.filter(
+            (t) => !pickedTaskIds.some((id) => String(id) === String(t.id))
+          );
+          if (isLoading && visibleTasks.length === 0) {
+            return (
+              <div className="rounded-2xl border border-gray-200/80 bg-white/70 p-6 text-center text-xs font-medium text-gray-400 animate-pulse">
+                Загрузка задач...
+              </div>
+            );
+          }
+          if (visibleTasks.length === 0) {
+            return (
+              <div className="rounded-2xl border border-dashed border-gray-300 bg-white/40 p-6 text-center text-xs font-medium text-gray-400">
+                Задач пока нет
+              </div>
+            );
+          }
+          return visibleTasks.map((task) => <TaskCard key={task.id} task={task} />);
+        })()}
 
         {status === 'active' && (
           isQuickAdding ? (
