@@ -355,7 +355,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
       </div>
 
       {/* Filter Bottom Card */}
-      <div className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 shadow-xs">
+      <div className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 shadow-sm">
         <form
           onSubmit={handleGenerate}
           className="flex flex-col sm:flex-row items-end gap-4 justify-between"

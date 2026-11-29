@@ -7,12 +7,16 @@ interface SidebarProps {
   currentPage: 'home' | 'board' | 'profile' | 'reports';
   onNavigate: (page: 'home' | 'board' | 'profile' | 'reports') => void;
   onOpenNewProjectModal: () => void;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentPage,
   onNavigate,
   onOpenNewProjectModal,
+  isMobileOpen = false,
+  onCloseMobile,
 }) => {
   const { projects, renameProject, deleteProject } = useProjects();
   const { tasks, activeProjectId, setActiveProjectId } = useTasks();
@@ -28,7 +32,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-100 min-h-[calc(100vh-4.5rem)] p-5 flex flex-col gap-6 shrink-0">
+    <>
+      {isMobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/30 z-30 md:hidden"
+          onClick={onCloseMobile}
+        />
+      )}
+      <aside
+        className={`fixed md:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-100 min-h-[calc(100vh-4.5rem)] p-5 flex flex-col gap-6 shrink-0 transform transition-transform duration-200 ${
+          isMobileOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full md:translate-x-0'
+        }`}
+      >
       {/* Section: Мои проекты */}
       <div>
         <h2 className="text-sm font-semibold text-gray-500 mb-3 px-2">
@@ -162,5 +177,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </div>
     </aside>
+    </>
   );
 };

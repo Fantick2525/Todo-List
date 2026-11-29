@@ -18,6 +18,7 @@ function MainLayout() {
   const { isAuthenticated, isAuthChecking } = useAuth();
   const [currentPage, setCurrentPage] = useState<AppPage>('board');
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [authScreenMode, setAuthScreenMode] = useState<'login' | 'register' | null>(null);
   const [isResetPasswordRoute, setIsResetPasswordRoute] = useState(
     () => window.location.pathname === '/reset-password'
@@ -62,6 +63,7 @@ function MainLayout() {
       <Header
         onNavigate={(page) => setCurrentPage(page)}
         onOpenAuth={(mode) => setAuthScreenMode(mode)}
+        onToggleSidebar={() => setIsMobileSidebarOpen((v) => !v)}
       />
 
       {/* Main Body */}
@@ -69,8 +71,16 @@ function MainLayout() {
         {/* Left Sidebar */}
         <Sidebar
           currentPage={currentPage}
-          onNavigate={(page) => setCurrentPage(page)}
-          onOpenNewProjectModal={() => setIsNewProjectModalOpen(true)}
+          onNavigate={(page) => {
+            setCurrentPage(page);
+            setIsMobileSidebarOpen(false);
+          }}
+          onOpenNewProjectModal={() => {
+            setIsNewProjectModalOpen(true);
+            setIsMobileSidebarOpen(false);
+          }}
+          isMobileOpen={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
         />
 
         {/* Content Area */}
