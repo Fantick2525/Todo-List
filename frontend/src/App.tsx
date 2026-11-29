@@ -39,7 +39,10 @@ function MainLayout() {
     );
   }
 
-  if (!isAuthenticated && authScreenMode) {
+  if (!isAuthenticated) {
+    if (!authScreenMode) {
+      return <HomePage onOpenAuth={(mode) => setAuthScreenMode(mode)} />;
+    }
     return (
       <AuthPage
         initialMode={authScreenMode}
@@ -49,7 +52,7 @@ function MainLayout() {
   }
 
   if (currentPage === 'home') {
-    return <HomePage onOpenAuth={(mode) => setAuthScreenMode(mode)} />;
+    return <HomePage onOpenAuth={() => setCurrentPage('board')} isAuthenticated={isAuthenticated} />;
   }
 
   return (

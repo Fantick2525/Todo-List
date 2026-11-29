@@ -1,108 +1,159 @@
 import React from 'react';
-import { BarChart3, CheckCircle2, Clock, Kanban } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 interface HomePageProps {
   onOpenAuth: (mode: 'login' | 'register') => void;
+  isAuthenticated?: boolean;
 }
 
 const FEATURES = [
   {
-    icon: Kanban,
-    title: 'Канбан-доска и приоритеты',
-    description: 'Управляйте активными, выполненными и удалёнными задачами с цветовой индикацией важности.',
+    title: 'Доски задач',
+    description: 'Единое пространство хранения - создавай доски под учебу, диплом или личные дела',
   },
   {
-    icon: Clock,
-    title: 'Дедлайны и напоминания',
-    description: 'Контролируйте сроки выполнения, отслеживайте просроченные задачи и получайте уведомления.',
+    title: 'Дедлайны и приоритеты',
+    description: 'Устанавливай сроки и расставляй приоритеты под расписание вуза',
   },
   {
-    icon: BarChart3,
-    title: 'Аналитика и PDF-отчёты',
-    description: 'Просматривайте графики прогресса за выбранный период и выгружайте отчёты в PDF и CSV.',
+    title: 'Отчеты о прогрессе',
+    description: 'Генерируй отчеты о выполненных задачах и скачивай в один клик',
   },
 ];
 
-export const HomePage: React.FC<HomePageProps> = ({ onOpenAuth }) => {
+export const HomePage: React.FC<HomePageProps> = ({ onOpenAuth, isAuthenticated = false }) => {
+  const scrollToFeatures = () => {
+    document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
-    <div className="min-h-screen bg-[#edf2f9] flex flex-col">
+    <div className="min-h-screen flex flex-col bg-white">
       {/* Верхняя панель */}
-      <header className="bg-white/90 backdrop-blur-sm border-b border-gray-200/70 px-6 sm:px-10 py-4 flex items-center justify-between">
+      <header className="bg-white px-6 sm:px-12 py-4 flex items-center justify-between border-b border-gray-100">
         <div className="text-2xl font-extrabold text-[#173778] tracking-tight">
           TaskBoard
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onOpenAuth('login')}
-            className="px-5 py-2 rounded-xl text-sm font-bold text-[#1d5bd8] hover:bg-blue-50 transition-colors"
-          >
-            Войти
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenAuth('register')}
-            className="px-5 py-2 rounded-xl bg-[#1d5bd8] text-white text-sm font-bold shadow-sm hover:bg-[#1a50c0] transition-colors"
-          >
-            Регистрация
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onOpenAuth('login')}
+          className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-gradient-to-r from-[#1d4ed8] to-[#173778] text-white text-sm font-bold shadow-sm hover:opacity-95 transition-opacity"
+        >
+          <span>{isAuthenticated ? 'К доске' : 'Войти'}</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
       </header>
 
-      {/* Основной блок */}
-      <main className="flex-1 flex flex-col items-center justify-center px-6 py-12 max-w-5xl mx-auto w-full">
-        <div className="text-center max-w-2xl mb-12">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 text-[#1d5bd8] text-xs font-bold mb-5">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Система управления учебными и рабочими задачами</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-[#173778] tracking-tight leading-tight mb-4">
-            Организуйте задачи, сроки и отчёты в одном месте
+      {/* Синий Hero-блок с макетом доски */}
+      <section className="bg-gradient-to-b from-[#173778] via-[#1b4396] to-[#2352bd] text-white px-6 pt-14 pb-16">
+        <div className="max-w-4xl mx-auto text-center">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4">
+            Управляй учебой проще.
+            <br />
+            Задачи, дедлайны и отчёты - в одном месте.
           </h1>
 
-          <p className="text-sm sm:text-base text-gray-600 leading-relaxed mb-8">
-            TaskBoard помогает разбивать проекты на этапы, контролировать дедлайны и формировать наглядную статистику по выполненной работе.
+          <p className="text-sm sm:text-base text-blue-100/90 max-w-xl mx-auto mb-8 leading-relaxed">
+            Lean Todo List для студентов: доски задач, приоритеты и аналитика прогресса без лишней сложности
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
             <button
               type="button"
               onClick={() => onOpenAuth('register')}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-[#1d5bd8] text-white font-bold text-sm shadow-md hover:bg-[#1a50c0] transition-all"
+              className="w-full sm:w-auto px-7 py-3 rounded-xl bg-white text-[#173778] font-bold text-sm shadow-md hover:bg-blue-50 transition-all"
             >
-              Начать работу
+              {isAuthenticated ? 'Перейти к задачам' : 'Зарегистрироваться бесплатно'}
             </button>
             <button
               type="button"
-              onClick={() => onOpenAuth('login')}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white border border-gray-300 text-gray-800 font-bold text-sm hover:bg-gray-50 transition-all"
+              onClick={scrollToFeatures}
+              className="w-full sm:w-auto px-7 py-3 rounded-xl border border-white/60 text-white font-semibold text-sm hover:bg-white/10 transition-all"
             >
-              У меня уже есть аккаунт
+              Узнать больше
             </button>
           </div>
-        </div>
 
-        {/* Карточки возможностей */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
-          {FEATURES.map((item) => {
-            const Icon = item.icon;
-            return (
+          {/* Превью-макет доски */}
+          <div className="max-w-2xl mx-auto bg-[#edf2f9] rounded-2xl shadow-2xl overflow-hidden text-left text-gray-800 border border-white/20">
+            <div className="bg-white px-5 py-2.5 flex items-center justify-between border-b border-gray-100">
+              <span className="font-extrabold text-[#173778] text-sm">TaskBoard</span>
+              <div className="w-40 h-5 rounded-md bg-[#eef4ff] border border-[#bfdbfe]/60 px-2 flex items-center text-[10px] text-gray-400">
+                Поиск задач...
+              </div>
+              <div className="w-6 h-6 rounded-full bg-[#1d5bd8] text-white text-[10px] font-bold flex items-center justify-center">
+                TB
+              </div>
+            </div>
+
+            <div className="flex p-4 gap-4">
+              <div className="w-28 hidden sm:flex flex-col gap-1.5 text-[11px] font-semibold text-gray-600 shrink-0">
+                <div className="text-[10px] text-gray-400 mb-1">Мои проекты</div>
+                <div className="bg-[#cfe0fc] text-[#1d4ed8] px-2.5 py-1.5 rounded-lg">Учёба</div>
+                <div className="px-2.5 py-1.5 rounded-lg">Диплом</div>
+                <div className="px-2.5 py-1.5 rounded-lg">Личное</div>
+              </div>
+
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="bg-white rounded-xl p-2.5 border-l-4 border-l-[#ef4444] shadow-sm">
+                  <div className="text-[9px] font-bold text-[#ef4444] mb-1">Высокий</div>
+                  <div className="text-xs font-bold text-gray-900 mb-1">Реферат по Истории</div>
+                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-full w-1/2 bg-[#22c55e] rounded-full" />
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl p-2.5 border-l-4 border-l-[#22c55e] shadow-sm">
+                  <div className="text-[9px] font-bold text-[#22c55e] mb-1">Готово</div>
+                  <div className="text-xs font-bold text-gray-900 mb-1">Курсовая по БД</div>
+                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-full w-full bg-[#22c55e] rounded-full" />
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl p-2.5 border-l-4 border-l-[#94a3b8] shadow-sm">
+                  <div className="text-[9px] font-bold text-gray-500 mb-1">Удалена</div>
+                  <div className="text-xs font-bold text-gray-700 mb-1">Старый черновик</div>
+                  <div className="text-[10px] text-[#1d5bd8] font-semibold">Восстановить</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Белая секция преимуществ */}
+      <section id="features" className="flex-1 bg-white px-6 py-16">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">
+              Почему TaskBoard?
+            </h2>
+            <p className="text-sm text-gray-500">
+              Всё, что нужно студенту, без перегруженного интерфейса
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {FEATURES.map((item) => (
               <div
                 key={item.title}
-                className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 shadow-sm hover:shadow-md transition-shadow"
+                className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow"
               >
-                <div className="w-11 h-11 rounded-xl bg-blue-50 text-[#1d5bd8] flex items-center justify-center mb-4">
-                  <Icon className="w-5 h-5" />
-                </div>
                 <h3 className="text-base font-bold text-gray-900 mb-2">{item.title}</h3>
                 <p className="text-xs text-gray-500 leading-relaxed">{item.description}</p>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
-      </main>
+      </section>
+
+      {/* Нижний синий футер */}
+      <footer className="bg-gradient-to-r from-[#1e2f78] to-[#28358a] text-white/80 text-xs py-5 px-6">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-6">
+          <span>2026</span>
+          <span>Политика конфиденциальности</span>
+          <span>Контакты</span>
+        </div>
+      </footer>
     </div>
   );
 };
