@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { User, Bell } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { authApi } from '../api';
 import { Switch } from '../components/ui/Switch';
+import { NotificationSettings } from '../types';
 
 interface ProfilePageProps {
   onBack: () => void;
@@ -21,6 +23,7 @@ const getInitialsFromName = (fullName: string): string => {
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
   const { user, token, updateUser, notificationSettings, updateNotificationSettings } = useAuth();
+  const { showToast } = useToast();
 
   // Profile form state
   const [name, setName] = useState(user.name);
@@ -49,6 +52,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
   useEffect(() => {
     setSettings(notificationSettings);
   }, [notificationSettings]);
+
+  const handleToggleSetting = async (key: keyof NotificationSettings, checked: boolean) => {
+    const next = { ...settings, [key]: checked };
+    setSettings(next);
+    await updateNotificationSettings({ [key]: checked });
+    if (key === 'pushNotifications' && checked && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    showToast('Настройка уведомлений обновлена', 'info');
+  };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     setAvatarError(null);
@@ -318,9 +331,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
               </div>
               <Switch
                 checked={settings.emailNotifications}
-                onChange={(checked) =>
-                  setSettings((prev) => ({ ...prev, emailNotifications: checked }))
-                }
+                onChange={(checked) => handleToggleSetting('emailNotifications', checked)}
               />
             </div>
 
@@ -334,9 +345,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
               </div>
               <Switch
                 checked={settings.pushNotifications}
-                onChange={(checked) =>
-                  setSettings((prev) => ({ ...prev, pushNotifications: checked }))
-                }
+                onChange={(checked) => handleToggleSetting('pushNotifications', checked)}
               />
             </div>
 
@@ -350,9 +359,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
               </div>
               <Switch
                 checked={settings.deadlineReminders}
-                onChange={(checked) =>
-                  setSettings((prev) => ({ ...prev, deadlineReminders: checked }))
-                }
+                onChange={(checked) => handleToggleSetting('deadlineReminders', checked)}
               />
             </div>
 
@@ -366,9 +373,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
               </div>
               <Switch
                 checked={settings.boardChanges}
-                onChange={(checked) =>
-                  setSettings((prev) => ({ ...prev, boardChanges: checked }))
-                }
+                onChange={(checked) => handleToggleSetting('boardChanges', checked)}
               />
             </div>
           </div>
