@@ -224,17 +224,17 @@ function formatDeadlineToISO(value?: string): string | undefined {
 // TASKS API (Интеграция с Go Backend: POST /api/tasks, DELETE /api/tasks/{id})
 // ----------------------------------------------------
 export const tasksApi = {
-  // TODO: подключить к API бэкенда (когда добавят GET /api/tasks)
+  // Реальный бэкенд: GET /api/tasks
   getTasks: async (): Promise<Task[]> => {
     try {
-      const res = await apiClient.get<Task[]>('/api/tasks');
-      if (Array.isArray(res.data) && res.data.length > 0) {
-        return res.data;
-      }
+      const res = await apiClient.get<Task[] | null>('/api/tasks');
+      // Go-бэкенд может вернуть null или [] при пустом списке — не подменяем моками
+      const serverTasks = Array.isArray(res.data) ? res.data : [];
+      setLocal(STORAGE_KEYS.TASKS, serverTasks);
+      return serverTasks;
     } catch {
-      // fallback
+      return getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
     }
-    return getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
   },
 
   // Реальный бэкенд: POST /api/tasks
@@ -283,7 +283,7 @@ export const tasksApi = {
     setLocal(STORAGE_KEYS.TASKS, updated);
   },
 
-  // TODO: подключить к API бэкенда (когда добавят PUT /api/tasks/{id})
+  // Реальный бэкенд: PUT /api/tasks/{id}
   updateTask: async (taskId: string | number, updates: Partial<Task>): Promise<Task> => {
     try {
       const payload: Partial<Task> = { ...updates };
@@ -295,10 +295,9 @@ export const tasksApi = {
           delete payload.deadline;
         }
       }
-      const res = await apiClient.put<Task>(`/api/tasks/${taskId}`, payload);
-      if (res.data) return res.data;
-    } catch {
-      // локальный fallback
+      await apiClient.put(`/api/tasks/${taskId}`, payload);
+    } catch (err) {
+      console.warn('Сервер недоступен, обновление задачи локально:', err);
     }
 
     const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
