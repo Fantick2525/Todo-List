@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TaskProvider } from './context/TaskContext';
 import { ProjectProvider } from './context/ProjectContext';
+import { ToastProvider } from './context/ToastContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { BoardPage } from './pages/BoardPage';
@@ -73,13 +74,15 @@ function MainLayout() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <TaskProvider>
-        <ProjectProvider>
-          <MainLayout />
-        </ProjectProvider>
-      </TaskProvider>
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <TaskProvider>
+          <ProjectProvider>
+            <MainLayout />
+          </ProjectProvider>
+        </TaskProvider>
+      </AuthProvider>
+    </ToastProvider>
   );
 }
 

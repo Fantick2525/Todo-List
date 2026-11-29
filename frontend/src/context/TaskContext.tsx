@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Priority, Task } from '../types';
 import { tasksApi } from '../api';
 import { isTaskOverdue } from '../utils/date';
+import { useToast } from './ToastContext';
 
 export type TaskBoardFilter = 'all' | Priority | 'overdue';
 
@@ -28,6 +29,7 @@ interface TaskContextType {
 const TaskContext = createContext<TaskContextType | undefined>(undefined);
 
 export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { showToast } = useToast();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [activeProjectId, setActiveProjectId] = useState<string>('study');
@@ -48,31 +50,61 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const createTask = async (data: Omit<Task, 'id' | 'date_created'>) => {
-    const created = await tasksApi.createTask(data);
-    await refreshTasks();
-    return created;
+    try {
+      const created = await tasksApi.createTask(data);
+      await refreshTasks();
+      showToast('Задача создана', 'success');
+      return created;
+    } catch (err) {
+      showToast('Не удалось создать задачу', 'error');
+      throw err;
+    }
   };
 
   const updateTask = async (id: string | number, updates: Partial<Task>) => {
-    const updated = await tasksApi.updateTask(id, updates);
-    await refreshTasks();
-    return updated;
+    try {
+      const updated = await tasksApi.updateTask(id, updates);
+      await refreshTasks();
+      showToast('Изменения сохранены', 'success');
+      return updated;
+    } catch (err) {
+      showToast('Не удалось сохранить изменения', 'error');
+      throw err;
+    }
   };
 
   const deleteTask = async (id: string | number) => {
-    await tasksApi.deleteTask(id);
-    await refreshTasks();
+    try {
+      await tasksApi.deleteTask(id);
+      await refreshTasks();
+      showToast('Задача перемещена в удалённые', 'info');
+    } catch (err) {
+      showToast('Не удалось удалить задачу', 'error');
+      throw err;
+    }
   };
 
   const completeTask = async (id: string | number) => {
-    await tasksApi.completeTask(id);
-    await refreshTasks();
+    try {
+      await tasksApi.completeTask(id);
+      await refreshTasks();
+      showToast('Задача выполнена', 'success');
+    } catch (err) {
+      showToast('Не удалось завершить задачу', 'error');
+      throw err;
+    }
   };
 
   const restoreTask = async (id: string | number) => {
-    const restored = await tasksApi.restoreTask(id);
-    await refreshTasks();
-    return restored;
+    try {
+      const restored = await tasksApi.restoreTask(id);
+      await refreshTasks();
+      showToast('Задача восстановлена', 'success');
+      return restored;
+    } catch (err) {
+      showToast('Не удалось восстановить задачу', 'error');
+      throw err;
+    }
   };
 
   const toggleSubtask = async (taskId: string | number, subtaskId: string) => {
