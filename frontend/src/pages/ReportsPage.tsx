@@ -166,47 +166,128 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
             const inProgressPct = Math.round((inProgress / total) * 100);
             const overduePct = Math.max(0, 100 - completedPct - inProgressPct);
 
+            // SVG круговая диаграмма (r=42, C≈263.89)
+            const radius = 42;
+            const circumference = 2 * Math.PI * radius;
+            const completedLen = (completed / total) * circumference;
+            const inProgressLen = (inProgress / total) * circumference;
+            const overdueLen = Math.max(0, circumference - completedLen - inProgressLen);
+
             return (
-              <>
-                <div className="h-4 w-full rounded-full overflow-hidden flex bg-gray-100 mb-4">
-                  {completed > 0 && (
-                    <div
-                      className="bg-[#22c55e] transition-all duration-300"
-                      style={{ width: `${completedPct}%` }}
-                      title={`Выполнены: ${completed}`}
+              <div className="flex flex-col md:flex-row items-center gap-8">
+                {/* Круговая диаграмма (Donut Chart) */}
+                <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
+                  <svg viewBox="0 0 110 110" className="w-full h-full -rotate-90">
+                    <circle
+                      cx="55"
+                      cy="55"
+                      r={radius}
+                      fill="none"
+                      stroke="#f1f5f9"
+                      strokeWidth="12"
                     />
-                  )}
-                  {inProgress > 0 && (
-                    <div
-                      className="bg-[#1d5bd8] transition-all duration-300"
-                      style={{ width: `${inProgressPct}%` }}
-                      title={`В работе: ${inProgress}`}
-                    />
-                  )}
-                  {overdue > 0 && (
-                    <div
-                      className="bg-[#ef4444] transition-all duration-300"
-                      style={{ width: `${overduePct}%` }}
-                      title={`Просрочены: ${overdue}`}
-                    />
-                  )}
+                    {completed > 0 && (
+                      <circle
+                        cx="55"
+                        cy="55"
+                        r={radius}
+                        fill="none"
+                        stroke="#22c55e"
+                        strokeWidth="12"
+                        strokeDasharray={`${completedLen} ${circumference}`}
+                        strokeDashoffset={0}
+                      />
+                    )}
+                    {inProgress > 0 && (
+                      <circle
+                        cx="55"
+                        cy="55"
+                        r={radius}
+                        fill="none"
+                        stroke="#1d5bd8"
+                        strokeWidth="12"
+                        strokeDasharray={`${inProgressLen} ${circumference}`}
+                        strokeDashoffset={-completedLen}
+                      />
+                    )}
+                    {overdue > 0 && (
+                      <circle
+                        cx="55"
+                        cy="55"
+                        r={radius}
+                        fill="none"
+                        stroke="#ef4444"
+                        strokeWidth="12"
+                        strokeDasharray={`${overdueLen} ${circumference}`}
+                        strokeDashoffset={-(completedLen + inProgressLen)}
+                      />
+                    )}
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="text-xl font-extrabold text-gray-900">{report.progressPercent}%</span>
+                    <span className="text-[10px] font-semibold text-gray-400">готово</span>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-6 text-xs text-gray-600">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
-                    <span>Выполнены: <strong className="text-gray-900">{completed}</strong> ({completedPct}%)</span>
+                {/* Горизонтальная шкала и легенда */}
+                <div className="flex-1 w-full">
+                  <div className="h-4 w-full rounded-full overflow-hidden flex bg-gray-100 mb-4">
+                    {completed > 0 && (
+                      <div
+                        className="bg-[#22c55e] transition-all duration-300"
+                        style={{ width: `${completedPct}%` }}
+                        title={`Выполнены: ${completed}`}
+                      />
+                    )}
+                    {inProgress > 0 && (
+                      <div
+                        className="bg-[#1d5bd8] transition-all duration-300"
+                        style={{ width: `${inProgressPct}%` }}
+                        title={`В работе: ${inProgress}`}
+                      />
+                    )}
+                    {overdue > 0 && (
+                      <div
+                        className="bg-[#ef4444] transition-all duration-300"
+                        style={{ width: `${overduePct}%` }}
+                        title={`Просрочены: ${overdue}`}
+                      />
+                    )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#1d5bd8]" />
-                    <span>В работе: <strong className="text-gray-900">{inProgress}</strong> ({inProgressPct}%)</span>
+
+                  <div className="flex flex-wrap items-center gap-6 text-xs text-gray-600 mb-4">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
+                      <span>Выполнены: <strong className="text-gray-900">{completed}</strong> ({completedPct}%)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#1d5bd8]" />
+                      <span>В работе: <strong className="text-gray-900">{inProgress}</strong> ({inProgressPct}%)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" />
+                      <span>Просрочены: <strong className="text-gray-900">{overdue}</strong> ({overduePct}%)</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" />
-                    <span>Просрочены: <strong className="text-gray-900">{overdue}</strong> ({overduePct}%)</span>
+
+                  {/* Аналитическая сводка */}
+                  <div className="rounded-xl bg-[#f8fafc] border border-gray-200/80 px-4 py-3 text-xs text-gray-600 leading-relaxed">
+                    {overdue > 0 ? (
+                      <span>
+                        <strong className="text-[#dc2626]">Внимание:</strong> есть просроченные задачи ({overdue} шт.). Рекомендуется закрыть их в первую очередь.
+                      </span>
+                    ) : report.progressPercent === 100 ? (
+                      <span>
+                        <strong className="text-[#16a34a]">Отличный результат!</strong> Все задачи за выбранный период выполнены без просрочек.
+                      </span>
+                    ) : (
+                      <span>
+                        За период выполнено <strong>{completed}</strong> из <strong>{total}</strong> задач ({report.progressPercent}%). В приоритете: <strong>{report.highPriority ?? 0}</strong> важных задач.
+                      </span>
+                    )}
                   </div>
                 </div>
-              </>
+              </div>
             );
           })()
         )}
