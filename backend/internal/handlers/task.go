@@ -33,9 +33,6 @@ func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
 	if task.Status == "" {
 		task.Status = "active"
 	}
-	if task.ProjectID == "" {
-		task.ProjectID = "study"
-	}
 	if len(task.Subtasks) == 0 {
 		task.Subtasks = json.RawMessage("[]")
 	}
@@ -68,7 +65,7 @@ func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, _ := strconv.Atoi(userIDStr)
 
-	query := `SELECT id, user_id, name, description, deadline, priority, status, COALESCE(project_id, 'study'), COALESCE(subtasks, '[]'::jsonb), date_created 
+	query := `SELECT id, user_id, name, description, deadline, priority, status, COALESCE(project_id, ''), COALESCE(subtasks, '[]'::jsonb), date_created 
 	          FROM tasks WHERE user_id = $1 ORDER BY id DESC`
 
 	rows, err := database.DB.Query(query, userID)

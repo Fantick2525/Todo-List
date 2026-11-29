@@ -51,11 +51,11 @@ func InitDB() {
 		deadline TIMESTAMP,
 		priority VARCHAR(20) DEFAULT 'medium',
 		status VARCHAR(20) DEFAULT 'active',
-		project_id VARCHAR(100) DEFAULT 'study',
+		project_id VARCHAR(100) DEFAULT '',
 		subtasks JSONB DEFAULT '[]'::jsonb,
 		date_created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
-	ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_id VARCHAR(100) DEFAULT 'study';
+	ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_id VARCHAR(100) DEFAULT '';
 	ALTER TABLE tasks ADD COLUMN IF NOT EXISTS subtasks JSONB DEFAULT '[]'::jsonb;`
 	_, err = DB.Exec(queryTasks)
 	if err != nil {
