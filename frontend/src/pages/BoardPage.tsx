@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { FolderPlus } from 'lucide-react';
 import { TaskBoardFilter, useTasks } from '../context/TaskContext';
 import { useProjects } from '../context/ProjectContext';
 import { KanbanColumn } from '../components/board/KanbanColumn';
@@ -23,7 +24,7 @@ export const BoardPage: React.FC<BoardPageProps> = ({
   setIsNewProjectModalOpen,
 }) => {
   const { filteredTasks, isLoading, priorityFilter, setPriorityFilter } = useTasks();
-  const { activeProject } = useProjects();
+  const { projects, activeProject } = useProjects();
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false);
 
   // Группировка задач по статусам
@@ -33,6 +34,36 @@ export const BoardPage: React.FC<BoardPageProps> = ({
 
   const projectName = activeProject ? activeProject.name : 'Без папки';
   const displayTitle = activeProject ? activeProject.name : 'Мои задачи';
+
+  if (projects.length === 0) {
+    return (
+      <div className="flex-1 p-6 md:p-8 flex items-center justify-center">
+        <div className="bg-white rounded-3xl border border-dashed border-gray-300 p-10 max-w-md w-full text-center shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-blue-50 text-[#1d5bd8] flex items-center justify-center mx-auto mb-5">
+            <FolderPlus className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-extrabold text-gray-900 mb-2">
+            Папок пока нет
+          </h2>
+          <p className="text-sm text-gray-500 mb-6">
+            Создайте первый проект, чтобы добавлять задачи и работать с доской.
+          </p>
+          <button
+            type="button"
+            onClick={() => setIsNewProjectModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#1d5bd8] text-white text-sm font-bold shadow-md hover:bg-[#1a50c0] transition-all"
+          >
+            + Создать проект
+          </button>
+        </div>
+
+        <NewProjectModal
+          isOpen={isNewProjectModalOpen}
+          onClose={() => setIsNewProjectModalOpen(false)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 p-6 md:p-8 overflow-y-auto">
