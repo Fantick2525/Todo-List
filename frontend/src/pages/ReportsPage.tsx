@@ -126,13 +126,87 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
         </div>
       </div>
 
+      {/* Распределение задач по статусам */}
+      <div className="bg-white rounded-2xl p-6 border border-[#bfdbfe]/60 shadow-sm mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-base font-bold text-gray-900">Распределение по статусам</h2>
+          <span className="text-xs font-medium text-gray-500">
+            Всего: {report.totalTasks}
+          </span>
+        </div>
+
+        {report.totalTasks === 0 ? (
+          <div className="py-4 text-center text-sm text-gray-500">
+            Нет задач для отображения статистики
+          </div>
+        ) : (
+          (() => {
+            const total = report.totalTasks;
+            const completed = report.completedTasks;
+            const overdue = report.overdueTasks ?? 0;
+            const inProgress = Math.max(0, (report.activeTasks ?? 0) - overdue);
+
+            const completedPct = Math.round((completed / total) * 100);
+            const inProgressPct = Math.round((inProgress / total) * 100);
+            const overduePct = Math.max(0, 100 - completedPct - inProgressPct);
+
+            return (
+              <>
+                <div className="h-4 w-full rounded-full overflow-hidden flex bg-gray-100 mb-4">
+                  {completed > 0 && (
+                    <div
+                      className="bg-[#22c55e] transition-all duration-300"
+                      style={{ width: `${completedPct}%` }}
+                      title={`Выполнены: ${completed}`}
+                    />
+                  )}
+                  {inProgress > 0 && (
+                    <div
+                      className="bg-[#1d5bd8] transition-all duration-300"
+                      style={{ width: `${inProgressPct}%` }}
+                      title={`В работе: ${inProgress}`}
+                    />
+                  )}
+                  {overdue > 0 && (
+                    <div
+                      className="bg-[#ef4444] transition-all duration-300"
+                      style={{ width: `${overduePct}%` }}
+                      title={`Просрочены: ${overdue}`}
+                    />
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-6 text-xs text-gray-600">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
+                    <span>Выполнены: <strong className="text-gray-900">{completed}</strong> ({completedPct}%)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#1d5bd8]" />
+                    <span>В работе: <strong className="text-gray-900">{inProgress}</strong> ({inProgressPct}%)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" />
+                    <span>Просрочены: <strong className="text-gray-900">{overdue}</strong> ({overduePct}%)</span>
+                  </div>
+                </div>
+              </>
+            );
+          })()
+        )}
+      </div>
+
       {/* Chart: Динамика выполнения задач */}
-      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#bfdbfe]/60 shadow-xs mb-8">
+      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#bfdbfe]/60 shadow-sm mb-8">
         <h2 className="text-base font-bold text-gray-900 mb-8">
           Динамика выполнения задач
         </h2>
 
-        {/* Chart Container */}
+        {report.dailyStats.length === 0 ? (
+          <div className="h-48 flex items-center justify-center text-sm text-gray-500">
+            За выбранный период нет данных по задачам
+          </div>
+        ) : (
         <div className="relative h-64 flex flex-col justify-between">
           {/* Y Axis Grid Lines */}
           <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pr-2">
@@ -176,6 +250,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
             ))}
           </div>
         </div>
+        )}
       </div>
 
       {/* Filter Bottom Card */}
