@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { User, Bell } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { authApi } from '../api';
 import { Switch } from '../components/ui/Switch';
 
 interface ProfilePageProps {
@@ -8,7 +9,7 @@ interface ProfilePageProps {
 }
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
-  const { user, updateUser, notificationSettings, updateNotificationSettings } = useAuth();
+  const { user, token, updateUser, notificationSettings, updateNotificationSettings } = useAuth();
 
   // Profile form state
   const [name, setName] = useState(user.name);
@@ -20,6 +21,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
   const [password, setPassword] = useState('***********************');
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   // Notification settings state
   const [settings, setSettings] = useState(notificationSettings);
@@ -60,6 +63,28 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
 
   const handleSaveAll = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPasswordError(null);
+
+    if (isChangingPassword) {
+      if (newPassword.length < 8) {
+        setPasswordError('Новый пароль должен содержать минимум 8 символов');
+        return;
+      }
+      if (newPassword !== confirmNewPassword) {
+        setPasswordError('Пароли не совпадают');
+        return;
+      }
+      try {
+        await authApi.resetPassword(token || '', newPassword);
+        setIsChangingPassword(false);
+        setNewPassword('');
+        setConfirmNewPassword('');
+      } catch (err: unknown) {
+        setPasswordError((err as Error).message || 'Не удалось изменить пароль');
+        return;
+      }
+    }
+
     await updateUser({
       name,
       email,
@@ -180,24 +205,67 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
 
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-1.5">
-                  Пароль
+                  {isChangingPassword ? 'Новый пароль' : 'Пароль'}
                 </label>
                 <input
                   type="password"
                   value={isChangingPassword ? newPassword : password}
                   onChange={(e) => {
-                    if (isChangingPassword) setNewPassword(e.target.value);
-                    else setPassword(e.target.value);
+                    if (isChangingPassword) {
+                      setNewPassword(e.target.value);
+                      setPasswordError(null);
+                    } else {
+                      setPassword(e.target.value);
+                    }
                   }}
                   readOnly={!isChangingPassword}
-                  placeholder={isChangingPassword ? 'Введите новый пароль' : ''}
-                  className="w-full px-4 py-2.5 rounded-2xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8] transition-all"
+                  placeholder={isChangingPassword ? 'Минимум 8 символов' : ''}
+                  className={`w-full px-4 py-2.5 rounded-2xl border text-sm focus:outline-none focus:ring-2 transition-all ${
+                    passwordError
+                      ? 'border-[#ef4444] focus:ring-[#ef4444]/30'
+                      : 'border-gray-300 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8]'
+                  }`}
                 />
+
+                {isChangingPassword && (
+                  <div className="mt-3">
+                    <label className="block text-sm font-bold text-gray-900 mb-1.5">
+                      Повторите новый пароль
+                    </label>
+                    <input
+                      type="password"
+                      value={confirmNewPassword}
+                      onChange={(e) => {
+                        setConfirmNewPassword(e.target.value);
+                        setPasswordError(null);
+                      }}
+                      placeholder="Минимум 8 символов"
+                      className={`w-full px-4 py-2.5 rounded-2xl border text-sm focus:outline-none focus:ring-2 transition-all ${
+                        passwordError
+                          ? 'border-[#ef4444] focus:ring-[#ef4444]/30'
+                          : 'border-gray-300 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8]'
+                      }`}
+                    />
+                  </div>
+                )}
+
+                {passwordError && (
+                  <p className="mt-2 text-xs font-semibold text-[#ef4444]">
+                    {passwordError}
+                  </p>
+                )}
 
                 <div className="flex justify-end mt-3">
                   <button
                     type="button"
-                    onClick={() => setIsChangingPassword(!isChangingPassword)}
+                    onClick={() => {
+                      if (isChangingPassword) {
+                        setNewPassword('');
+                        setConfirmNewPassword('');
+                        setPasswordError(null);
+                      }
+                      setIsChangingPassword(!isChangingPassword);
+                    }}
                     className="px-6 py-2 rounded-xl bg-[#1d5bd8] text-white text-xs font-bold hover:bg-[#1a50c0] transition-colors focus:outline-none"
                   >
                     {isChangingPassword ? 'Отменить смену' : 'Изменить пароль'}
