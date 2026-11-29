@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { Task } from '../../types';
 import { Badge } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
 import { useTasks } from '../../context/TaskContext';
 import { useProjects } from '../../context/ProjectContext';
+import { formatFullTaskDate, formatShortTaskDate, toDateInputValue } from '../../utils/date';
 
 interface TaskCardProps {
   task: Task;
@@ -17,11 +18,18 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(task.name);
   const [editDesc, setEditDesc] = useState(task.description);
-  const [editDeadline, setEditDeadline] = useState(task.deadline);
+  const [editDeadline, setEditDeadline] = useState(() => toDateInputValue(task.deadline));
   const [showDeadlineInput, setShowDeadlineInput] = useState(false);
 
   const { deleteTask, restoreTask, toggleSubtask, addSubtask, updateTask } = useTasks();
   const { projects } = useProjects();
+
+  // Синхронизируем поля редактора при обновлении задачи с сервера
+  useEffect(() => {
+    setEditName(task.name);
+    setEditDesc(task.description);
+    setEditDeadline(toDateInputValue(task.deadline));
+  }, [task.name, task.description, task.deadline]);
 
   const isCompleted = task.status === 'completed';
   const isDeleted = task.status === 'deleted';
@@ -46,23 +54,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
     return 'border-l-[#3b82f6]';
   };
 
-  // Форматирование даты
-  const formatDisplayDate = (d: string) => {
-    if (!d) return '12 мая';
-    try {
-      const parts = d.split('-');
-      if (parts.length === 3) {
-        const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-        const day = parseInt(parts[2], 10);
-        const month = months[parseInt(parts[1], 10) - 1];
-        return `${day} ${month}`;
-      }
-    } catch {
-      // fallback
-    }
-    return d;
-  };
-
   const currentProjectName = projects.find((p) => p.id === task.project_id)?.name || 'Учёба';
 
   const handleAddSubtask = async (e: React.FormEvent) => {
@@ -76,8 +67,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     await updateTask(task.id, {
-      name: editName,
-      description: editDesc,
+      name: editName.trim() || task.name,
+      description: editDesc.trim(),
+      priority: task.priority,
       deadline: editDeadline,
     });
     setIsEditing(false);
@@ -172,7 +164,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               isExpanded ? 'text-[#ef4444]' : 'text-gray-600'
             }`}
           >
-            {formatDisplayDate(task.deadline)}
+            {formatShortTaskDate(task.deadline)}
           </span>
 
           <button
@@ -194,7 +186,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
         <div className="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-600 space-y-3 animate-in fade-in duration-150">
           {/* Metadata */}
           <div className="space-y-0.5 text-[11px] text-gray-500">
-            <div>Создана: {task.date_created || '1 мая 2025'}</div>
+            <div>Создана: {formatFullTaskDate(task.date_created)}</div>
             <div>Доска: {currentProjectName}</div>
           </div>
 
@@ -272,22 +264,28 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             )}
           </div>
 
-          {/* Change Deadline input if opened */}
+          {/* Выбор новой даты дедлайна через календарь */}
           {showDeadlineInput && (
             <div className="pt-2 flex gap-2 items-center">
               <input
-                type="text"
+                type="date"
                 value={editDeadline}
                 onChange={(e) => setEditDeadline(e.target.value)}
-                placeholder="дд.мм.гггг"
-                className="px-2 py-1 border border-gray-300 rounded text-xs flex-1"
+                className="px-2.5 py-1 border border-gray-300 rounded-lg text-xs flex-1 bg-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#1d5bd8]"
               />
               <button
+                type="button"
                 onClick={async () => {
-                  await updateTask(task.id, { deadline: editDeadline });
+                  // Передаем основные поля задачи, чтобы PUT на Go-бэкенде их не затер
+                  await updateTask(task.id, {
+                    name: task.name,
+                    description: task.description,
+                    priority: task.priority,
+                    deadline: editDeadline,
+                  });
                   setShowDeadlineInput(false);
                 }}
-                className="px-2 py-1 bg-[#1d5bd8] text-white rounded text-xs"
+                className="px-2.5 py-1 bg-[#1d5bd8] text-white rounded-lg text-xs font-semibold hover:bg-[#1a50c0]"
               >
                 ОК
               </button>
@@ -303,7 +301,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               Редактировать
             </button>
             <button
-              onClick={() => setShowDeadlineInput(!showDeadlineInput)}
+              onClick={() => {
+                setEditDeadline(toDateInputValue(task.deadline));
+                setShowDeadlineInput(!showDeadlineInput);
+              }}
               className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 text-[11px] font-medium hover:bg-gray-50 transition-colors"
             >
               Изменить срок
