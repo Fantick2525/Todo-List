@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Check } from 'lucide-react';
-import { Task } from '../../types';
+import { Priority, Task } from '../../types';
 import { Badge } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
 import { useTasks } from '../../context/TaskContext';
@@ -23,6 +23,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(task.name);
   const [editDesc, setEditDesc] = useState(task.description);
+  const [editPriority, setEditPriority] = useState<Priority>(task.priority);
   const [editDeadline, setEditDeadline] = useState(() => toDateInputValue(task.deadline));
   const [showDeadlineInput, setShowDeadlineInput] = useState(false);
 
@@ -33,8 +34,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   useEffect(() => {
     setEditName(task.name);
     setEditDesc(task.description);
+    setEditPriority(task.priority);
     setEditDeadline(toDateInputValue(task.deadline));
-  }, [task.name, task.description, task.deadline]);
+  }, [task.name, task.description, task.priority, task.deadline]);
 
   const isCompleted = task.status === 'completed';
   const isDeleted = task.status === 'deleted';
@@ -75,11 +77,19 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
     await updateTask(task.id, {
       name: editName.trim() || task.name,
       description: editDesc.trim(),
-      priority: task.priority,
+      priority: editPriority,
       deadline: editDeadline,
     });
     setIsEditing(false);
     setShowDeadlineInput(false);
+  };
+
+  const handleCancelEdit = () => {
+    setEditName(task.name);
+    setEditDesc(task.description);
+    setEditPriority(task.priority);
+    setEditDeadline(toDateInputValue(task.deadline));
+    setIsEditing(false);
   };
 
   return (
@@ -119,17 +129,31 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             onChange={(e) => setEditDesc(e.target.value)}
             className="w-full px-2 py-1 border border-gray-300 rounded-lg text-xs"
           />
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-600 mb-1">
+              Приоритет
+            </label>
+            <select
+              value={editPriority}
+              onChange={(e) => setEditPriority(e.target.value as Priority)}
+              className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-xs bg-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#1d5bd8]"
+            >
+              <option value="high">🔴 Высокий</option>
+              <option value="medium">🟠 Средний</option>
+              <option value="low">🔵 Низкий</option>
+            </select>
+          </div>
           <div className="flex gap-2">
             <button
               type="submit"
-              className="px-3 py-1 bg-[#1d5bd8] text-white text-xs font-semibold rounded-lg"
+              className="px-3 py-1 bg-[#1d5bd8] text-white text-xs font-semibold rounded-lg hover:bg-[#1a50c0]"
             >
               Сохранить
             </button>
             <button
               type="button"
-              onClick={() => setIsEditing(false)}
-              className="px-3 py-1 border border-gray-300 text-xs rounded-lg"
+              onClick={handleCancelEdit}
+              className="px-3 py-1 border border-gray-300 text-xs rounded-lg hover:bg-gray-50"
             >
               Отмена
             </button>
