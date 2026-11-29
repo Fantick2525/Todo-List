@@ -690,17 +690,29 @@ export const reportsApi = {
     }
   },
 
-  // Запасной экспорт отчета в CSV на клиенте (UTF-8 с BOM для корректного открытия в Excel)
+  // Экспорт отчета в CSV с аналитической сводкой (UTF-8 с BOM для корректного открытия в Excel)
   downloadReportCsv: (report: ReportData): void => {
+    const overdue = report.overdueTasks ?? 0;
+    const highPriority = report.highPriority ?? 0;
+    const conclusion =
+      report.totalTasks === 0
+        ? 'За выбранный период задач нет'
+        : overdue > 0
+        ? `Есть просроченные задачи (${overdue} шт.) — рекомендуется выполнить их в первую очередь`
+        : report.progressPercent === 100
+        ? 'Отличный результат: все задачи за период выполнены в срок'
+        : `Выполнено ${report.progressPercent}% задач. В работе с высоким приоритетом: ${highPriority} шт.`;
+
     const rows = [
       ['Показатель', 'Значение'],
       ['Период', `${report.periodStart} - ${report.periodEnd}`],
       ['Всего задач', String(report.totalTasks)],
       ['Выполнено', String(report.completedTasks)],
       ['Активные', String(report.activeTasks ?? 0)],
-      ['Просроченные', String(report.overdueTasks ?? 0)],
-      ['Высокий приоритет', String(report.highPriority ?? 0)],
+      ['Просроченные', String(overdue)],
+      ['Высокий приоритет', String(highPriority)],
       ['Прогресс (%)', String(report.progressPercent)],
+      ['Аналитический вывод', conclusion],
       [],
       ['Дата', 'Выполнение (%)'],
       ...report.dailyStats.map((item) => [item.date, String(item.percentage)]),
