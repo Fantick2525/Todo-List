@@ -34,6 +34,7 @@ export interface UserProfile {
   email: string;
   phone: string;
   initials: string;
+  avatar?: string;
 }
 
 export interface NotificationSettings {

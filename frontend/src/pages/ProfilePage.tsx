@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { User, Bell } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Switch } from '../components/ui/Switch';
@@ -14,6 +14,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState(user.phone);
+  const [avatarPreview, setAvatarPreview] = useState(user.avatar || '');
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('***********************');
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
@@ -22,12 +25,46 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
   const [settings, setSettings] = useState(notificationSettings);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setAvatarError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setAvatarError('Выберите файл изображения (PNG, JPG, WebP)');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setAvatarError('Размер фото не должен превышать 2 МБ');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) return;
+      setAvatarPreview(dataUrl);
+      await updateUser({ avatar: dataUrl });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAvatarRemove = async () => {
+    setAvatarError(null);
+    setAvatarPreview('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    await updateUser({ avatar: undefined });
+  };
+
   const handleSaveAll = async (e: React.FormEvent) => {
     e.preventDefault();
     await updateUser({
       name,
       email,
       phone,
+      avatar: avatarPreview || undefined,
     });
     await updateNotificationSettings(settings);
     setSavedSuccess(true);
@@ -58,24 +95,49 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             {/* Avatar Column */}
             <div className="md:col-span-4 flex flex-col items-center">
-              <div className="w-28 h-28 rounded-full bg-[#1d5bd8] text-white flex items-center justify-center font-bold text-3xl shadow-md mb-5 select-none">
-                {user.initials ? user.initials.replace('.', '') : 'ИИ'}
+              <div className="w-28 h-28 rounded-full bg-[#1d5bd8] text-white flex items-center justify-center font-bold text-3xl shadow-md mb-5 select-none overflow-hidden">
+                {avatarPreview ? (
+                  <img
+                    src={avatarPreview}
+                    alt="Аватар профиля"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  user.initials ? user.initials.replace('.', '') : 'ИИ'
+                )}
               </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarUpload}
+                className="hidden"
+              />
 
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
+                  onClick={() => fileInputRef.current?.click()}
                   className="px-4 py-1.5 rounded-full border border-gray-400 text-xs font-semibold text-gray-800 hover:bg-gray-50 transition-colors"
                 >
                   Загрузить
                 </button>
                 <button
                   type="button"
-                  className="px-4 py-1.5 rounded-full bg-[#ef4444] text-xs font-semibold text-white hover:bg-red-600 transition-colors"
+                  disabled={!avatarPreview}
+                  onClick={handleAvatarRemove}
+                  className="px-4 py-1.5 rounded-full bg-[#ef4444] text-xs font-semibold text-white hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Удалить
                 </button>
               </div>
+
+              {avatarError && (
+                <p className="mt-2 text-xs font-semibold text-[#ef4444] text-center">
+                  {avatarError}
+                </p>
+              )}
             </div>
 
             {/* Inputs Column */}
