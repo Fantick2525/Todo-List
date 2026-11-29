@@ -38,7 +38,9 @@ func (h *ReportHandler) GetReport(w http.ResponseWriter, r *http.Request) {
 	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'active'", userID).Scan(&report.ActiveTasks)
 
 	// Просроченные задачи (дедлайн прошел, а задача активна)
-	queryOverdue := `SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'active' AND deadline IS NOT NULL AND deadline < NOW()`
+	queryOverdue := `SELECT COUNT(*) FROM tasks 
+	                 WHERE user_id = $1 AND status = 'active' 
+	                 AND deadline IS NOT NULL AND deadline < NOW()`
 	database.DB.QueryRow(queryOverdue, userID).Scan(&report.OverdueTasks)
 
 	// Задачи с высоким приоритетом
