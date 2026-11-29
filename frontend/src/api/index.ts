@@ -484,6 +484,15 @@ export const projectsApi = {
     return newProj;
   },
 
+  renameProject: async (id: string, name: string): Promise<Project | undefined> => {
+    const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
+    const clean = name.trim();
+    if (!clean) return current.find((p) => p.id === id);
+    const updated = current.map((p) => (p.id === id ? { ...p, name: clean } : p));
+    setLocal(STORAGE_KEYS.PROJECTS, updated);
+    return updated.find((p) => p.id === id);
+  },
+
   deleteProject: async (id: string): Promise<void> => {
     const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
     const updated = current.filter((p) => p.id !== id);

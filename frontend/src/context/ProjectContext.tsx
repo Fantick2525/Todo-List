@@ -7,6 +7,7 @@ import { useAuth } from './AuthContext';
 interface ProjectContextType {
   projects: Project[];
   createProject: (name: string) => Promise<Project>;
+  renameProject: (id: string, name: string) => Promise<void>;
   deleteProject: (id: string) => Promise<void>;
   activeProject?: Project;
 }
@@ -39,6 +40,11 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return created;
   };
 
+  const renameProject = async (id: string, name: string) => {
+    await projectsApi.renameProject(id, name);
+    await loadProjects();
+  };
+
   const deleteProject = async (id: string) => {
     await projectsApi.deleteProject(id);
     const list = await projectsApi.getProjects();
@@ -51,7 +57,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const activeProject = projects.find((p) => p.id === activeProjectId) || projects[0];
 
   return (
-    <ProjectContext.Provider value={{ projects, createProject, deleteProject, activeProject }}>
+    <ProjectContext.Provider value={{ projects, createProject, renameProject, deleteProject, activeProject }}>
       {children}
     </ProjectContext.Provider>
   );

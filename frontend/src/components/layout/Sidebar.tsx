@@ -1,5 +1,5 @@
-import React from 'react';
-import { Folder, FolderPlus, BarChart2, Trash2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Folder, FolderPlus, BarChart2, Trash2, Pencil } from 'lucide-react';
 import { useProjects } from '../../context/ProjectContext';
 import { useTasks } from '../../context/TaskContext';
 
@@ -14,8 +14,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   onOpenNewProjectModal,
 }) => {
-  const { projects, deleteProject } = useProjects();
+  const { projects, renameProject, deleteProject } = useProjects();
   const { activeProjectId, setActiveProjectId } = useTasks();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+
+  const handleSaveRename = async (id: string) => {
+    if (editingName.trim()) {
+      await renameProject(id, editingName.trim());
+    }
+    setEditingId(null);
+    setEditingName('');
+  };
 
   return (
     <aside className="w-64 bg-white border-r border-gray-100 min-h-[calc(100vh-4.5rem)] p-5 flex flex-col gap-6 shrink-0">
@@ -56,19 +66,54 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className="flex items-center gap-3 flex-1 min-w-0 text-left"
                   >
                     <Folder className="w-4 h-4 fill-[#f59e0b] text-[#f59e0b] shrink-0" />
-                    <span className="truncate">{project.name}</span>
+                    {editingId === project.id ? (
+                      <input
+                        type="text"
+                        autoFocus
+                        value={editingName}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => setEditingName(e.target.value)}
+                        onBlur={() => handleSaveRename(project.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSaveRename(project.id);
+                          } else if (e.key === 'Escape') {
+                            setEditingId(null);
+                            setEditingName('');
+                          }
+                        }}
+                        className="w-full px-1.5 py-0.5 rounded bg-white text-gray-900 border border-[#1d5bd8] text-xs font-semibold focus:outline-none"
+                      />
+                    ) : (
+                      <span className="truncate">{project.name}</span>
+                    )}
                   </button>
-                  <button
-                    type="button"
-                    title="Удалить папку"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteProject(project.id);
-                    }}
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      title="Переименовать папку"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingId(project.id);
+                        setEditingName(project.name);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-gray-400 hover:text-[#1d5bd8] hover:bg-blue-50 transition-all"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Удалить папку"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteProject(project.id);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               );
             })
