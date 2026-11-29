@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -62,7 +63,7 @@ func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 	userID, _ := strconv.Atoi(userIDStr)
 
 	query := `SELECT id, user_id, name, description, deadline, priority, status, date_created 
-	          FROM tasks WHERE user_id = $1 AND status != 'deleted'`
+	          FROM tasks WHERE user_id = $1 ORDER BY id DESC`
 
 	rows, err := database.DB.Query(query, userID)
 	if err != nil {
@@ -71,13 +72,20 @@ func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	var tasks []models.Task
+	tasks := []models.Task{}
 	for rows.Next() {
 		var t models.Task
-		rows.Scan(&t.ID, &t.UserID, &t.Name, &t.Description, &t.Deadline, &t.Priority, &t.Status, &t.DateCreated)
+		var deadline sql.NullTime
+		if err := rows.Scan(&t.ID, &t.UserID, &t.Name, &t.Description, &deadline, &t.Priority, &t.Status, &t.DateCreated); err != nil {
+			continue
+		}
+		if deadline.Valid {
+			t.Deadline = deadline.Time
+		}
 		tasks = append(tasks, t)
 	}
 
+	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(tasks)
 }
 
