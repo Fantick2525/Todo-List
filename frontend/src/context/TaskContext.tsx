@@ -48,13 +48,8 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    if (token) {
-      setIsLoading(true);
-      refreshTasks();
-    } else {
-      setTasks([]);
-      setIsLoading(false);
-    }
+    setIsLoading(true);
+    refreshTasks();
   }, [token]);
 
   const notifyBoardAction = async (

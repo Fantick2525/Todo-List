@@ -29,12 +29,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   useEffect(() => {
-    if (token) {
-      loadProjects();
-    } else {
-      setProjects([]);
-      setActiveProjectId('');
-    }
+    loadProjects();
   }, [token]);
 
   const createProject = async (name: string) => {

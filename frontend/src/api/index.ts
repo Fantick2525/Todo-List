@@ -245,6 +245,9 @@ function formatDeadlineToISO(value?: string): string | undefined {
 export const tasksApi = {
   // Реальный бэкенд: GET /api/tasks
   getTasks: async (): Promise<Task[]> => {
+    if (!localStorage.getItem('token')) {
+      return getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
+    }
     try {
       const res = await apiClient.get<Task[] | null>('/api/tasks');
       // Go-бэкенд может вернуть null или [] при пустом списке — не подменяем моками
@@ -260,21 +263,31 @@ export const tasksApi = {
   createTask: async (taskData: Omit<Task, 'id' | 'date_created'>): Promise<Task> => {
     let createdTask: Task;
     const deadlineISO = formatDeadlineToISO(taskData.deadline);
-    try {
-      const res = await apiClient.post<Task>('/api/tasks', {
-        name: taskData.name,
-        description: taskData.description,
-        ...(deadlineISO ? { deadline: deadlineISO } : {}),
-        priority: taskData.priority,
-        status: taskData.status || 'active',
-      });
-      createdTask = {
-        ...res.data,
-        project_id: taskData.project_id || '',
-        subtasks: taskData.subtasks || [],
-      };
-    } catch (err) {
-      console.warn('Сервер недоступен, создание задачи локально:', err);
+    if (localStorage.getItem('token')) {
+      try {
+        const res = await apiClient.post<Task>('/api/tasks', {
+          name: taskData.name,
+          description: taskData.description,
+          ...(deadlineISO ? { deadline: deadlineISO } : {}),
+          priority: taskData.priority,
+          status: taskData.status || 'active',
+          project_id: taskData.project_id || '',
+          subtasks: taskData.subtasks || [],
+        });
+        createdTask = {
+          ...res.data,
+          project_id: res.data.project_id ?? taskData.project_id ?? '',
+          subtasks: Array.isArray(res.data.subtasks) ? res.data.subtasks : taskData.subtasks || [],
+        };
+      } catch (err) {
+        console.warn('Сервер недоступен, создание задачи локально:', err);
+        createdTask = {
+          ...taskData,
+          id: 'task_' + Date.now(),
+          date_created: new Date().toISOString().split('T')[0],
+        };
+      }
+    } else {
       createdTask = {
         ...taskData,
         id: 'task_' + Date.now(),
@@ -291,10 +304,12 @@ export const tasksApi = {
 
   // Реальный бэкенд: DELETE /api/tasks/{id} (ставит status='deleted')
   deleteTask: async (taskId: string | number): Promise<void> => {
-    try {
-      await apiClient.delete(`/api/tasks/${taskId}`);
-    } catch (err) {
-      console.warn('Сервер недоступен, удаление задачи локально:', err);
+    if (localStorage.getItem('token')) {
+      try {
+        await apiClient.delete(`/api/tasks/${taskId}`);
+      } catch (err) {
+        console.warn('Сервер недоступен, удаление задачи локально:', err);
+      }
     }
 
     const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
@@ -304,19 +319,21 @@ export const tasksApi = {
 
   // Реальный бэкенд: PUT /api/tasks/{id}
   updateTask: async (taskId: string | number, updates: Partial<Task>): Promise<Task> => {
-    try {
-      const payload: Partial<Task> = { ...updates };
-      if (updates.deadline !== undefined) {
-        const deadlineISO = formatDeadlineToISO(updates.deadline);
-        if (deadlineISO) {
-          payload.deadline = deadlineISO;
-        } else {
-          delete payload.deadline;
+    if (localStorage.getItem('token')) {
+      try {
+        const payload: Partial<Task> = { ...updates };
+        if (updates.deadline !== undefined) {
+          const deadlineISO = formatDeadlineToISO(updates.deadline);
+          if (deadlineISO) {
+            payload.deadline = deadlineISO;
+          } else {
+            delete payload.deadline;
+          }
         }
+        await apiClient.put(`/api/tasks/${taskId}`, payload);
+      } catch (err) {
+        console.warn('Сервер недоступен, обновление задачи локально:', err);
       }
-      await apiClient.put(`/api/tasks/${taskId}`, payload);
-    } catch (err) {
-      console.warn('Сервер недоступен, обновление задачи локально:', err);
     }
 
     const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
@@ -329,10 +346,12 @@ export const tasksApi = {
 
   // Отметка задачи как выполненной: PATCH /api/tasks/{id}/complete
   completeTask: async (taskId: string | number): Promise<void> => {
-    try {
-      await apiClient.patch(`/api/tasks/${taskId}/complete`);
-    } catch (err) {
-      console.warn('Сервер недоступен, завершение задачи локально:', err);
+    if (localStorage.getItem('token')) {
+      try {
+        await apiClient.patch(`/api/tasks/${taskId}/complete`);
+      } catch (err) {
+        console.warn('Сервер недоступен, завершение задачи локально:', err);
+      }
     }
 
     const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
@@ -344,10 +363,12 @@ export const tasksApi = {
 
   // Восстановление удаленной задачи (перевод из 'deleted' в 'active'): PATCH /api/tasks/{id}/restore
   restoreTask: async (taskId: string | number): Promise<Task> => {
-    try {
-      await apiClient.patch(`/api/tasks/${taskId}/restore`);
-    } catch (err) {
-      console.warn('Сервер недоступен, восстановление задачи локально:', err);
+    if (localStorage.getItem('token')) {
+      try {
+        await apiClient.patch(`/api/tasks/${taskId}/restore`);
+      } catch (err) {
+        console.warn('Сервер недоступен, восстановление задачи локально:', err);
+      }
     }
 
     const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
