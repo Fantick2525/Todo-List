@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | **Немцев Арсений** | [@Fantick2525](https://github.com/Fantick2525) | Team Lead / Backend |
 | **Малахов Александр** | [@MrSashaassasin](https://github.com/MrSashaassasin) | Frontend Lead / Fullstack Integration |
-| **Кириченко Дмитрий** | [@Arruski](https://github.com/Arruski) | Frontend Developer |
+| **Кириченко Дмитрий** | [@Arruskii](https://github.com/Arruskii) | Frontend Developer |
 | **Сендир-Оол Сергек** | [@Sergek06](https://github.com/Sergek06) | Backend Developer / QA |
 
 ---
