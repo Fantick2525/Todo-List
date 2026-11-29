@@ -296,7 +296,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
             <h2 className="text-xl font-bold text-gray-900">Уведомления</h2>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/90 shadow-xs divide-y divide-gray-100 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-gray-200/90 shadow-sm divide-y divide-gray-100 overflow-hidden">
             {/* Email */}
             <div className="p-4 flex items-center justify-between gap-4">
               <div>

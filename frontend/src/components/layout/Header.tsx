@@ -83,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
   };
 
   return (
-    <header className="h-18 bg-white border-b border-gray-100 px-6 sm:px-8 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+    <header className="h-18 bg-white border-b border-gray-100 px-6 sm:px-8 flex items-center justify-between sticky top-0 z-30 shadow-sm">
       {/* Left: Brand Logo */}
       <div className="flex items-center gap-8">
         <button
@@ -144,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
             }}
             className="flex items-center gap-2.5 p-1 rounded-full hover:bg-gray-50 transition-colors focus:outline-none"
           >
-            <div className="w-9 h-9 rounded-full bg-[#ef4444] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            <div className="w-9 h-9 rounded-full bg-[#ef4444] text-white flex items-center justify-center font-bold text-xs shadow-sm">
               {user.initials || 'ИИ.'}
             </div>
             <span className="font-semibold text-gray-900 text-sm hidden sm:inline">
