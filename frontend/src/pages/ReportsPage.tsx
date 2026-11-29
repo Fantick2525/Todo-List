@@ -3,6 +3,7 @@ import { Download, Loader2 } from 'lucide-react';
 import { INITIAL_REPORT } from '../mocks/initialData';
 import { reportsApi } from '../api';
 import { ReportData } from '../types';
+import { useToast } from '../context/ToastContext';
 
 interface ReportsPageProps {
   onBack: () => void;
@@ -20,6 +21,7 @@ const getDefaultPeriod = () => {
 };
 
 export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
+  const { showToast } = useToast();
   const defaultPeriod = getDefaultPeriod();
   const [report, setReport] = useState<ReportData>(INITIAL_REPORT);
   const [startDate, setStartDate] = useState(defaultPeriod.start);
@@ -60,6 +62,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
     }
 
     await loadReport(startDate, endDate);
+    showToast('Отчёт за выбранный период обновлён', 'success');
   };
 
   const handleDownloadPdf = async () => {
@@ -251,8 +254,12 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
 
                 {/* Vertical Bar */}
                 <div
-                  className="w-8 sm:w-10 bg-[#1d5bd8] rounded-t-lg transition-all duration-300 group-hover:bg-[#1a50c0]"
-                  style={{ height: `${stat.percentage}%` }}
+                  className={`w-8 sm:w-10 rounded-t-lg transition-all duration-300 ${
+                    stat.percentage > 0
+                      ? 'bg-[#1d5bd8] group-hover:bg-[#1a50c0]'
+                      : 'bg-blue-200 group-hover:bg-blue-300'
+                  }`}
+                  style={{ height: `${Math.max(stat.percentage, 8)}%` }}
                 />
 
                 {/* X Axis Label */}

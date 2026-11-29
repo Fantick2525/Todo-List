@@ -579,13 +579,25 @@ const formatDisplayPeriodDate = (isoDate?: string): string => {
   return `${match[3]}.${match[2]}.${match[1]}`;
 };
 
+const toLocalDateStr = (value?: string): string => {
+  const raw = value?.trim();
+  if (!raw) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return '';
+  const y = parsed.getFullYear();
+  const m = String(parsed.getMonth() + 1).padStart(2, '0');
+  const d = String(parsed.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
 const buildDailyStats = (tasks: Task[], start?: string, end?: string) => {
   const byDay = new Map<string, { total: number; completed: number }>();
 
   for (const task of tasks) {
     if (task.status === 'deleted') continue;
-    const rawDate = (task.deadline || task.date_created || '').slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) continue;
+    const rawDate = toLocalDateStr(task.deadline) || toLocalDateStr(task.date_created);
+    if (!rawDate) continue;
     if (start && rawDate < start) continue;
     if (end && rawDate > end) continue;
 
@@ -608,7 +620,7 @@ const buildDailyStats = (tasks: Task[], start?: string, end?: string) => {
 // ----------------------------------------------------
 export const reportsApi = {
   getReports: async (start?: string, end?: string): Promise<ReportData> => {
-    const localTasks = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
+    const freshTasks = await tasksApi.getTasks();
 
     try {
       const res = await apiClient.get<BackendReportResponse>('/api/reports', {
@@ -630,11 +642,11 @@ export const reportsApi = {
         overdueTasks: data.overdue_tasks ?? 0,
         highPriority: data.high_priority ?? 0,
         progressPercent: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
-        dailyStats: buildDailyStats(localTasks, start, end),
+        dailyStats: buildDailyStats(freshTasks, start, end),
       };
     } catch {
       // Офлайн-расчет по локальным задачам при недоступном бэкенде
-      const visible = localTasks.filter((t) => t.status !== 'deleted');
+      const visible = freshTasks.filter((t) => t.status !== 'deleted');
       const totalTasks = visible.length;
       const completedTasks = visible.filter((t) => t.status === 'completed').length;
       const activeTasks = visible.filter((t) => t.status === 'active' || !t.status).length;
