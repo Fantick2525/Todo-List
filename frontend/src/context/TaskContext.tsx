@@ -31,7 +31,7 @@ const TaskContext = createContext<TaskContextType | undefined>(undefined);
 
 export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { showToast } = useToast();
-  const { notificationSettings } = useAuth();
+  const { notificationSettings, token } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [activeProjectId, setActiveProjectId] = useState<string>('study');
@@ -48,8 +48,14 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    refreshTasks();
-  }, []);
+    if (token) {
+      setIsLoading(true);
+      refreshTasks();
+    } else {
+      setTasks([]);
+      setIsLoading(false);
+    }
+  }, [token]);
 
   const notifyBoardAction = async (
     toastMessage: string,

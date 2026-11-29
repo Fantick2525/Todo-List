@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 type Priority string
 
@@ -16,7 +19,9 @@ type Task struct {
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
 	Deadline    time.Time `json:"deadline"`
-	Priority    Priority  `json:"priority"`
-	Status      string    `json:"status"`
-	DateCreated time.Time `json:"date_created"`
+	Priority    Priority        `json:"priority"`
+	Status      string          `json:"status"`
+	ProjectID   string          `json:"project_id"`
+	Subtasks    json.RawMessage `json:"subtasks"`
+	DateCreated time.Time       `json:"date_created"`
 }

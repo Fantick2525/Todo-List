@@ -68,7 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [token]);
 
   const login = async (loginValue: string, password: string) => {
     const cleanLogin = loginValue.trim();

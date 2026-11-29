@@ -33,17 +33,23 @@ func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
 	if task.Status == "" {
 		task.Status = "active"
 	}
+	if task.ProjectID == "" {
+		task.ProjectID = "study"
+	}
+	if len(task.Subtasks) == 0 {
+		task.Subtasks = json.RawMessage("[]")
+	}
 	task.DateCreated = time.Now()
 
-	query := `INSERT INTO tasks (user_id, name, description, deadline, priority, status, date_created) 
-	          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`
+	query := `INSERT INTO tasks (user_id, name, description, deadline, priority, status, project_id, subtasks, date_created) 
+	          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`
 
 	var deadline interface{} = nil
 	if !task.Deadline.IsZero() {
 		deadline = task.Deadline
 	}
 
-	err := database.DB.QueryRow(query, task.UserID, task.Name, task.Description, deadline, task.Priority, task.Status, task.DateCreated).Scan(&task.ID)
+	err := database.DB.QueryRow(query, task.UserID, task.Name, task.Description, deadline, task.Priority, task.Status, task.ProjectID, []byte(task.Subtasks), task.DateCreated).Scan(&task.ID)
 	if err != nil {
 		http.Error(w, "Ошибка сохранения в БД", http.StatusInternalServerError)
 		return
@@ -62,7 +68,7 @@ func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, _ := strconv.Atoi(userIDStr)
 
-	query := `SELECT id, user_id, name, description, deadline, priority, status, date_created 
+	query := `SELECT id, user_id, name, description, deadline, priority, status, COALESCE(project_id, 'study'), COALESCE(subtasks, '[]'::jsonb), date_created 
 	          FROM tasks WHERE user_id = $1 ORDER BY id DESC`
 
 	rows, err := database.DB.Query(query, userID)
@@ -76,11 +82,17 @@ func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var t models.Task
 		var deadline sql.NullTime
-		if err := rows.Scan(&t.ID, &t.UserID, &t.Name, &t.Description, &deadline, &t.Priority, &t.Status, &t.DateCreated); err != nil {
+		var subtasksBytes []byte
+		if err := rows.Scan(&t.ID, &t.UserID, &t.Name, &t.Description, &deadline, &t.Priority, &t.Status, &t.ProjectID, &subtasksBytes, &t.DateCreated); err != nil {
 			continue
 		}
 		if deadline.Valid {
 			t.Deadline = deadline.Time
+		}
+		if len(subtasksBytes) > 0 {
+			t.Subtasks = json.RawMessage(subtasksBytes)
+		} else {
+			t.Subtasks = json.RawMessage("[]")
 		}
 		tasks = append(tasks, t)
 	}
@@ -111,15 +123,19 @@ func (h *TaskHandler) UpdateTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	query := `UPDATE tasks SET name=$1, description=$2, priority=$3, deadline=$4 
-	          WHERE id=$5 AND user_id=$6`
+	if len(task.Subtasks) == 0 {
+		task.Subtasks = json.RawMessage("[]")
+	}
+
+	query := `UPDATE tasks SET name=COALESCE(NULLIF($1, ''), name), description=$2, priority=COALESCE(NULLIF($3, ''), priority), deadline=COALESCE($4, deadline), project_id=COALESCE(NULLIF($5, ''), project_id), subtasks=$6 
+	          WHERE id=$7 AND user_id=$8`
 
 	var deadline interface{} = nil
 	if !task.Deadline.IsZero() {
 		deadline = task.Deadline
 	}
 
-	res, err := database.DB.Exec(query, task.Name, task.Description, task.Priority, deadline, taskID, userID)
+	res, err := database.DB.Exec(query, task.Name, task.Description, task.Priority, deadline, task.ProjectID, []byte(task.Subtasks), taskID, userID)
 	if err != nil {
 		http.Error(w, "Ошибка обновления", http.StatusInternalServerError)
 		return

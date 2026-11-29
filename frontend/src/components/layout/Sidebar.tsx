@@ -1,11 +1,11 @@
 import React from 'react';
-import { Folder, BarChart2 } from 'lucide-react';
+import { Folder, BarChart2, Trash2 } from 'lucide-react';
 import { useProjects } from '../../context/ProjectContext';
 import { useTasks } from '../../context/TaskContext';
 
 interface SidebarProps {
-  currentPage: 'board' | 'profile' | 'reports';
-  onNavigate: (page: 'board' | 'profile' | 'reports') => void;
+  currentPage: 'home' | 'board' | 'profile' | 'reports';
+  onNavigate: (page: 'home' | 'board' | 'profile' | 'reports') => void;
   onOpenNewProjectModal: () => void;
 }
 
@@ -14,7 +14,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   onOpenNewProjectModal,
 }) => {
-  const { projects } = useProjects();
+  const { projects, deleteProject } = useProjects();
   const { activeProjectId, setActiveProjectId } = useTasks();
 
   return (
@@ -29,21 +29,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {projects.map((project) => {
             const isActive = currentPage === 'board' && activeProjectId === project.id;
             return (
-              <button
+              <div
                 key={project.id}
-                onClick={() => {
-                  setActiveProjectId(project.id);
-                  onNavigate('board');
-                }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors text-left ${
+                className={`group w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                   isActive
                     ? 'bg-[#cfe0fc] text-[#1d4ed8]'
                     : 'text-gray-700 hover:bg-gray-100/70'
                 }`}
               >
-                <Folder className="w-4 h-4 fill-[#f59e0b] text-[#f59e0b] shrink-0" />
-                <span className="truncate">{project.name}</span>
-              </button>
+                <button
+                  onClick={() => {
+                    setActiveProjectId(project.id);
+                    onNavigate('board');
+                  }}
+                  className="flex items-center gap-3 flex-1 min-w-0 text-left"
+                >
+                  <Folder className="w-4 h-4 fill-[#f59e0b] text-[#f59e0b] shrink-0" />
+                  <span className="truncate">{project.name}</span>
+                </button>
+                {projects.length > 1 && (
+                  <button
+                    type="button"
+                    title="Удалить папку"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteProject(project.id);
+                    }}
+                    className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             );
           })}
 

@@ -11,7 +11,7 @@ import { ReportsPage } from './pages/ReportsPage';
 import { AuthPage } from './pages/AuthPage';
 import { HomePage } from './pages/HomePage';
 
-type AppPage = 'board' | 'profile' | 'reports';
+type AppPage = 'home' | 'board' | 'profile' | 'reports';
 
 function MainLayout() {
   const { isAuthenticated, isAuthChecking } = useAuth();
@@ -44,6 +44,10 @@ function MainLayout() {
         onBackHome={() => setAuthScreenMode(null)}
       />
     );
+  }
+
+  if (currentPage === 'home') {
+    return <HomePage onOpenAuth={() => setCurrentPage('board')} />;
   }
 
   return (

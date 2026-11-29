@@ -2,10 +2,12 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Project } from '../types';
 import { projectsApi } from '../api';
 import { useTasks } from './TaskContext';
+import { useAuth } from './AuthContext';
 
 interface ProjectContextType {
   projects: Project[];
   createProject: (name: string) => Promise<Project>;
+  deleteProject: (id: string) => Promise<void>;
   activeProject?: Project;
 }
 
@@ -13,16 +15,24 @@ const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
 export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projects, setProjects] = useState<Project[]>([]);
-  const { activeProjectId } = useTasks();
+  const { activeProjectId, setActiveProjectId } = useTasks();
+  const { token } = useAuth();
 
   const loadProjects = async () => {
     const list = await projectsApi.getProjects();
     setProjects(list);
+    if (list.length > 0 && !list.some((p) => p.id === activeProjectId)) {
+      setActiveProjectId(list[0].id);
+    }
   };
 
   useEffect(() => {
-    loadProjects();
-  }, []);
+    if (token) {
+      loadProjects();
+    } else {
+      setProjects([]);
+    }
+  }, [token]);
 
   const createProject = async (name: string) => {
     const created = await projectsApi.createProject(name);
@@ -30,10 +40,19 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return created;
   };
 
+  const deleteProject = async (id: string) => {
+    await projectsApi.deleteProject(id);
+    const list = await projectsApi.getProjects();
+    setProjects(list);
+    if (activeProjectId === id && list.length > 0) {
+      setActiveProjectId(list[0].id);
+    }
+  };
+
   const activeProject = projects.find((p) => p.id === activeProjectId) || projects[0];
 
   return (
-    <ProjectContext.Provider value={{ projects, createProject, activeProject }}>
+    <ProjectContext.Provider value={{ projects, createProject, deleteProject, activeProject }}>
       {children}
     </ProjectContext.Provider>
   );

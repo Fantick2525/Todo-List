@@ -35,9 +35,29 @@ const STORAGE_KEYS = {
   NOTIFICATIONS: 'taskboard_notifications',
 };
 
+function getCurrentUserKey(): string {
+  const token = localStorage.getItem('token');
+  if (token && token.includes('.')) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const id = payload.user_id ?? payload.sub ?? payload.login ?? payload.id;
+      if (id !== undefined && id !== null && String(id).trim() !== '') {
+        return String(id);
+      }
+    } catch {
+      // ignore invalid JWT
+    }
+  }
+  return localStorage.getItem('current_user_login') || 'guest';
+}
+
+function getUserKey(baseKey: string): string {
+  return `${baseKey}_${getCurrentUserKey()}`;
+}
+
 function getLocal<T>(key: string, fallback: T): T {
   try {
-    const item = localStorage.getItem(key);
+    const item = localStorage.getItem(getUserKey(key));
     return item ? JSON.parse(item) : fallback;
   } catch {
     return fallback;
@@ -46,7 +66,7 @@ function getLocal<T>(key: string, fallback: T): T {
 
 function setLocal<T>(key: string, data: T): void {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    localStorage.setItem(getUserKey(key), JSON.stringify(data));
   } catch (err) {
     console.error('LocalStorage error:', err);
   }
@@ -93,6 +113,7 @@ export const authApi = {
       }
 
       localStorage.setItem('token', response.data.token);
+      localStorage.setItem('current_user_login', login.trim());
       return { token: response.data.token };
     } catch (error) {
       throwAuthRequestError(
@@ -195,6 +216,7 @@ export const authApi = {
 
   logout: () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('current_user_login');
   },
 };
 
@@ -353,7 +375,7 @@ export const tasksApi = {
       completed: false,
     };
     const updatedSubtasks = [...(task.subtasks || []), newSubtask];
-    return tasksApi.updateTask(taskId, { subtasks: updatedSubtasks });
+    return tasksApi.updateTask(taskId, { ...task, subtasks: updatedSubtasks });
   },
 
   // Переключение состояния подзадачи
@@ -366,7 +388,7 @@ export const tasksApi = {
     const updatedSubtasks = (task.subtasks || []).map((sub) =>
       sub.id === subtaskId ? { ...sub, completed: !sub.completed } : sub
     );
-    return tasksApi.updateTask(taskId, { subtasks: updatedSubtasks });
+    return tasksApi.updateTask(taskId, { ...task, subtasks: updatedSubtasks });
   },
 };
 
@@ -388,6 +410,12 @@ export const projectsApi = {
     const updated = [...current, newProj];
     setLocal(STORAGE_KEYS.PROJECTS, updated);
     return newProj;
+  },
+
+  deleteProject: async (id: string): Promise<void> => {
+    const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, INITIAL_PROJECTS);
+    const updated = current.filter((p) => p.id !== id);
+    setLocal(STORAGE_KEYS.PROJECTS, updated);
   },
 };
 

@@ -9,7 +9,7 @@ import { NotificationItem } from '../../types';
 import { formatShortTaskDate, isTaskOverdue, parseTaskDate } from '../../utils/date';
 
 interface HeaderProps {
-  onNavigate: (page: 'board' | 'profile' | 'reports') => void;
+  onNavigate: (page: 'home' | 'board' | 'profile' | 'reports') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
       {/* Left: Brand Logo */}
       <div className="flex items-center gap-8">
         <button
-          onClick={() => onNavigate('board')}
+          onClick={() => onNavigate('home')}
           className="text-2xl font-extrabold text-[#173778] tracking-tight hover:opacity-90 transition-opacity focus:outline-none"
         >
           TaskBoard
