@@ -428,6 +428,20 @@ export const notificationsApi = {
     return getLocal(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
   },
 
+  addNotification: async (title: string, description: string) => {
+    const current = getLocal(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
+    const newItem = {
+      id: 'notif_' + Date.now(),
+      title,
+      description,
+      unread: true,
+      date: 'Сегодня',
+    };
+    const updated = [newItem, ...current].slice(0, 20);
+    setLocal(STORAGE_KEYS.NOTIFICATIONS, updated);
+    return updated;
+  },
+
   markAllAsRead: async () => {
     const current = getLocal(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
     const updated = current.map((n) => ({ ...n, unread: false }));

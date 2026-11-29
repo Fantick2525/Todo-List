@@ -23,7 +23,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
 
   useEffect(() => {
     notificationsApi.getNotifications().then(setStoredNotifications);
-  }, []);
+  }, [tasks, isNotifOpen]);
 
   // Автогенерация уведомлений по дедлайнам активных задач с учетом настройки deadlineReminders
   const deadlineNotifications = useMemo<NotificationItem[]>(() => {

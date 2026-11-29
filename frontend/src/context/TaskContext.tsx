@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Priority, Task } from '../types';
-import { tasksApi } from '../api';
+import { tasksApi, notificationsApi } from '../api';
 import { isTaskOverdue } from '../utils/date';
 import { useToast } from './ToastContext';
+import { useAuth } from './AuthContext';
 
 export type TaskBoardFilter = 'all' | Priority | 'overdue';
 
@@ -30,6 +31,7 @@ const TaskContext = createContext<TaskContextType | undefined>(undefined);
 
 export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { showToast } = useToast();
+  const { notificationSettings } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [activeProjectId, setActiveProjectId] = useState<string>('study');
@@ -49,11 +51,25 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshTasks();
   }, []);
 
+  const notifyBoardAction = async (
+    toastMessage: string,
+    toastType: 'success' | 'info',
+    boardTitle: string,
+    boardDescription: string
+  ) => {
+    if (notificationSettings.pushNotifications) {
+      showToast(toastMessage, toastType);
+    }
+    if (notificationSettings.boardChanges) {
+      await notificationsApi.addNotification(boardTitle, boardDescription);
+    }
+  };
+
   const createTask = async (data: Omit<Task, 'id' | 'date_created'>) => {
     try {
       const created = await tasksApi.createTask(data);
       await refreshTasks();
-      showToast('Задача создана', 'success');
+      await notifyBoardAction('Задача создана', 'success', 'Новая задача', `Создана задача «${data.name}»`);
       return created;
     } catch (err) {
       showToast('Не удалось создать задачу', 'error');
@@ -65,7 +81,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const updated = await tasksApi.updateTask(id, updates);
       await refreshTasks();
-      showToast('Изменения сохранены', 'success');
+      await notifyBoardAction('Изменения сохранены', 'success', 'Задача обновлена', `Обновлена задача «${updated.name}»`);
       return updated;
     } catch (err) {
       showToast('Не удалось сохранить изменения', 'error');
@@ -77,7 +93,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await tasksApi.deleteTask(id);
       await refreshTasks();
-      showToast('Задача перемещена в удалённые', 'info');
+      await notifyBoardAction('Задача перемещена в удалённые', 'info', 'Задача удалена', 'Задача перемещена в колонку «Удалены»');
     } catch (err) {
       showToast('Не удалось удалить задачу', 'error');
       throw err;
@@ -88,7 +104,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await tasksApi.completeTask(id);
       await refreshTasks();
-      showToast('Задача выполнена', 'success');
+      await notifyBoardAction('Задача выполнена', 'success', 'Задача выполнена', 'Задача отмечена как выполненная');
     } catch (err) {
       showToast('Не удалось завершить задачу', 'error');
       throw err;
@@ -99,7 +115,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const restored = await tasksApi.restoreTask(id);
       await refreshTasks();
-      showToast('Задача восстановлена', 'success');
+      await notifyBoardAction('Задача восстановлена', 'success', 'Задача восстановлена', `Восстановлена задача «${restored.name}»`);
       return restored;
     } catch (err) {
       showToast('Не удалось восстановить задачу', 'error');
