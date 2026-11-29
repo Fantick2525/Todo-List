@@ -98,11 +98,17 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
   return (
     <div
+      draggable={!isEditing}
+      onDragStart={(e) => {
+        if (isEditing) return;
+        e.dataTransfer.setData('text/plain', String(task.id));
+        e.dataTransfer.effectAllowed = 'move';
+      }}
       className={`rounded-2xl shadow-sm border border-l-[5px] ${getBorderColor()} ${
         isOverdue
           ? 'bg-red-50/70 border-red-300'
           : 'bg-white border-gray-200/90'
-      } p-4 transition-all duration-200 hover:shadow-md relative overflow-hidden`}
+      } ${!isEditing ? 'cursor-grab active:cursor-grabbing' : ''} p-4 transition-all duration-200 hover:shadow-md relative overflow-hidden`}
     >
       {/* Top Header: Badge & Overdue Tag */}
       <div className="flex items-center justify-between gap-2 mb-2.5">

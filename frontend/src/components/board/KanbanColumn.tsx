@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Task, TaskStatus } from '../../types';
 import { TaskCard } from './TaskCard';
+import { useTasks } from '../../context/TaskContext';
 
 interface KanbanColumnProps {
   status: TaskStatus;
@@ -11,13 +12,58 @@ interface KanbanColumnProps {
 }
 
 export const KanbanColumn: React.FC<KanbanColumnProps> = ({
+  status,
   title,
   tasks,
   dotColor,
   isLoading = false,
 }) => {
+  const { tasks: allTasks, completeTask, deleteTask, restoreTask, updateTask } = useTasks();
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+      setIsDragOver(false);
+    }
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const draggedId = e.dataTransfer.getData('text/plain');
+    if (!draggedId) return;
+
+    const draggedTask = allTasks.find((t) => String(t.id) === draggedId);
+    if (!draggedTask || draggedTask.status === status) return;
+
+    if (status === 'completed') {
+      await completeTask(draggedTask.id);
+    } else if (status === 'deleted') {
+      await deleteTask(draggedTask.id);
+    } else if (status === 'active') {
+      if (draggedTask.status === 'deleted') {
+        await restoreTask(draggedTask.id);
+      } else {
+        await updateTask(draggedTask.id, { status: 'active' });
+      }
+    }
+  };
+
   return (
-    <div className="flex-1 min-w-[280px] max-w-[380px] flex flex-col gap-3">
+    <div
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`flex-1 min-w-[280px] max-w-[380px] flex flex-col gap-3 rounded-2xl p-2 -m-2 transition-colors ${
+        isDragOver ? 'bg-blue-50/70 ring-2 ring-[#1d5bd8]/40' : ''
+      }`}
+    >
       {/* Column Header */}
       <div className="flex items-center gap-2 mb-1 px-1">
         <span className={`w-3 h-3 rounded-full ${dotColor} shrink-0`} />
