@@ -124,15 +124,15 @@ func (h *TaskHandler) UpdateTask(w http.ResponseWriter, r *http.Request) {
 		task.Subtasks = json.RawMessage("[]")
 	}
 
-	query := `UPDATE tasks SET name=COALESCE(NULLIF($1, ''), name), description=$2, priority=COALESCE(NULLIF($3, ''), priority), deadline=COALESCE($4, deadline), project_id=COALESCE(NULLIF($5, ''), project_id), subtasks=$6 
-	          WHERE id=$7 AND user_id=$8`
+	query := `UPDATE tasks SET name=COALESCE(NULLIF($1, ''), name), description=$2, priority=COALESCE(NULLIF($3, ''), priority), deadline=COALESCE($4, deadline), project_id=COALESCE(NULLIF($5, ''), project_id), subtasks=$6, status=COALESCE(NULLIF($7, ''), status) 
+	          WHERE id=$8 AND user_id=$9`
 
 	var deadline interface{} = nil
 	if !task.Deadline.IsZero() {
 		deadline = task.Deadline
 	}
 
-	res, err := database.DB.Exec(query, task.Name, task.Description, task.Priority, deadline, task.ProjectID, []byte(task.Subtasks), taskID, userID)
+	res, err := database.DB.Exec(query, task.Name, task.Description, task.Priority, deadline, task.ProjectID, []byte(task.Subtasks), task.Status, taskID, userID)
 	if err != nil {
 		http.Error(w, "Ошибка обновления", http.StatusInternalServerError)
 		return
