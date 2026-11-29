@@ -18,8 +18,33 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   dotColor,
   isLoading = false,
 }) => {
-  const { tasks: allTasks, completeTask, deleteTask, restoreTask, updateTask, emptyTrash } = useTasks();
+  const { tasks: allTasks, completeTask, deleteTask, restoreTask, updateTask, emptyTrash, createTask, activeProjectId } = useTasks();
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isQuickAdding, setIsQuickAdding] = useState(false);
+  const [quickTitle, setQuickTitle] = useState('');
+  const [quickLoading, setQuickLoading] = useState(false);
+
+  const handleQuickAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = quickTitle.trim();
+    if (!title || quickLoading) return;
+    setQuickLoading(true);
+    try {
+      await createTask({
+        name: title,
+        description: '',
+        deadline: '',
+        priority: 'medium',
+        status: 'active',
+        project_id: activeProjectId || '',
+        subtasks: [],
+      });
+      setQuickTitle('');
+      setIsQuickAdding(false);
+    } finally {
+      setQuickLoading(false);
+    }
+  };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -97,6 +122,54 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
           </div>
         ) : (
           tasks.map((task) => <TaskCard key={task.id} task={task} />)
+        )}
+
+        {status === 'active' && (
+          isQuickAdding ? (
+            <form onSubmit={handleQuickAdd} className="bg-white rounded-2xl border border-[#1d5bd8]/40 p-3 shadow-sm space-y-2">
+              <input
+                type="text"
+                autoFocus
+                value={quickTitle}
+                onChange={(e) => setQuickTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setIsQuickAdding(false);
+                    setQuickTitle('');
+                  }
+                }}
+                placeholder="Название быстрой задачи..."
+                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8]"
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={quickLoading || !quickTitle.trim()}
+                  className="px-3 py-1.5 rounded-lg bg-[#1d5bd8] text-white text-xs font-semibold hover:bg-[#1a50c0] disabled:opacity-50"
+                >
+                  Добавить
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsQuickAdding(false);
+                    setQuickTitle('');
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100"
+                >
+                  Отмена
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsQuickAdding(true)}
+              className="w-full py-2 rounded-xl border border-dashed border-gray-300 text-xs font-semibold text-gray-500 hover:text-[#1d5bd8] hover:border-[#1d5bd8] hover:bg-white/70 transition-all"
+            >
+              + Быстрая задача
+            </button>
+          )
         )}
       </div>
     </div>
