@@ -105,7 +105,7 @@ async function main() {
       method: 'POST',
       body: { email: 'nonexistent_qa@example.com' },
     });
-    assert.equal(unknown.status, 200);
+    assert.equal(unknown.status, 404);
 
     const invalidToken = await req('/reset-password', {
       method: 'POST',

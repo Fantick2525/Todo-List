@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"gopkg.in/gomail.v2"
@@ -16,8 +17,16 @@ func SendResetEmail(toEmail string, resetToken string) error {
 	}
 	resetLink := fmt.Sprintf("%s/reset-password?token=%s", frontendURL, resetToken)
 
+	fromEmail := strings.TrimSpace(os.Getenv("SMTP_FROM"))
+	if fromEmail == "" {
+		fromEmail = strings.TrimSpace(os.Getenv("SMTP_USER"))
+	}
+	if fromEmail == "" {
+		fromEmail = "noreply@taskboard.local"
+	}
+
 	m := gomail.NewMessage()
-	m.SetHeader("From", os.Getenv("SMTP_USER"))
+	m.SetHeader("From", fromEmail)
 	m.SetHeader("To", toEmail)
 	m.SetHeader("Subject", "Восстановление пароля — TaskBoard")
 
@@ -56,10 +65,24 @@ func SendResetEmail(toEmail string, resetToken string) error {
 		</div>
 	`, resetLink, resetLink))
 
-	// Настройка соединения
+	// Настройка соединения (поддержка Mailpit на 1025 и внешнего SMTP на 465/587)
 	port := 465
-	d := gomail.NewDialer(os.Getenv("SMTP_HOST"), port, os.Getenv("SMTP_USER"), os.Getenv("SMTP_PASSWORD"))
-	d.TLSConfig = &tls.Config{InsecureSkipVerify: true} // Для MVP отключаем строгую проверку сертификата
+	if envPort := strings.TrimSpace(os.Getenv("SMTP_PORT")); envPort != "" {
+		if parsed, err := strconv.Atoi(envPort); err == nil {
+			port = parsed
+		}
+	}
+	host := strings.TrimSpace(os.Getenv("SMTP_HOST"))
+	user := strings.TrimSpace(os.Getenv("SMTP_USER"))
+	pass := os.Getenv("SMTP_PASSWORD")
+
+	d := gomail.NewDialer(host, port, user, pass)
+	if port == 1025 || user == "" {
+		d.SSL = false
+		d.TLSConfig = &tls.Config{InsecureSkipVerify: true}
+	} else {
+		d.TLSConfig = &tls.Config{InsecureSkipVerify: true}
+	}
 
 	if err := d.DialAndSend(m); err != nil {
 		return err

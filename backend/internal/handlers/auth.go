@@ -88,10 +88,9 @@ func (h *AuthHandler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	query := `SELECT id FROM users WHERE email = $1`
 	err := database.DB.QueryRow(query, req.Email).Scan(&userID)
 
-	// Если email не найден, все равно отвечаем 200 (защита от перебора)
+	// Если email не найден — возвращаем ошибку 404
 	if err != nil {
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(map[string]string{"message": "Если email существует, письмо отправлено"})
+		http.Error(w, "Пользователь с такой почтой не найден", http.StatusNotFound)
 		return
 	}
 

@@ -31,8 +31,17 @@ services:
       DB_NAME: todo_db
       JWT_SECRET: super_secret_jwt_key_taskboard_2026
       FRONTEND_URL: http://localhost:5173
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: noreply@taskboard.local
     ports:
       - "8080:8080"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+      - "1025:1025"
 
   frontend:
     build:
