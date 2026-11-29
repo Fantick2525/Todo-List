@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TaskProvider } from './context/TaskContext';
 import { ProjectProvider } from './context/ProjectContext';
@@ -21,6 +21,11 @@ function MainLayout() {
   const [isResetPasswordRoute, setIsResetPasswordRoute] = useState(
     () => window.location.pathname === '/reset-password'
   );
+
+  useEffect(() => {
+    setCurrentPage('board');
+    setAuthScreenMode(null);
+  }, [isAuthenticated]);
 
   if (isResetPasswordRoute) {
     return <AuthPage onResetRouteExit={() => setIsResetPasswordRoute(false)} />;
