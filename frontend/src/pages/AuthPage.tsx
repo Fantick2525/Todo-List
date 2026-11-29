@@ -7,6 +7,8 @@ type AuthMode = 'login' | 'register' | 'forgot_password' | 'reset_password';
 type ErrorField = 'login' | 'email' | 'password' | 'confirmPassword' | 'all' | null;
 
 interface AuthPageProps {
+  initialMode?: 'login' | 'register';
+  onBackHome?: () => void;
   onResetRouteExit?: () => void;
 }
 
@@ -17,13 +19,17 @@ const getResetTokenFromUrl = (): string => {
   return params.get('token')?.trim() || '';
 };
 
-export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
+export const AuthPage: React.FC<AuthPageProps> = ({
+  initialMode = 'login',
+  onBackHome,
+  onResetRouteExit,
+}) => {
   const initialToken = getResetTokenFromUrl();
   const isResetPath = window.location.pathname === '/reset-password';
 
   const [resetToken, setResetToken] = useState(initialToken);
   const [mode, setMode] = useState<AuthMode>(() =>
-    isResetPath || initialToken ? 'reset_password' : 'login'
+    isResetPath || initialToken ? 'reset_password' : initialMode
   );
   const { login, register, logout } = useAuth();
   const redirectTimerRef = useRef<number | null>(null);
@@ -272,6 +278,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-[#edf2f9]">
       <div className="w-full max-w-[420px] bg-white rounded-3xl p-8 sm:p-10 shadow-xl border border-gray-100 animate-in fade-in zoom-in-95 duration-200">
+        {onBackHome && mode !== 'reset_password' && (
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="text-xs font-semibold text-gray-500 hover:text-[#1d5bd8] mb-4 inline-flex items-center gap-1"
+          >
+            ← На главную
+          </button>
+        )}
+
         {/* App Title */}
         <h1 className="text-3xl font-extrabold text-center text-[#173778] mb-8 tracking-tight">
           TaskBoard

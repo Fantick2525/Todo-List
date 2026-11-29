@@ -9,6 +9,7 @@ import { BoardPage } from './pages/BoardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ReportsPage } from './pages/ReportsPage';
 import { AuthPage } from './pages/AuthPage';
+import { HomePage } from './pages/HomePage';
 
 type AppPage = 'board' | 'profile' | 'reports';
 
@@ -16,6 +17,7 @@ function MainLayout() {
   const { isAuthenticated, isAuthChecking } = useAuth();
   const [currentPage, setCurrentPage] = useState<AppPage>('board');
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
+  const [authScreenMode, setAuthScreenMode] = useState<'login' | 'register' | null>(null);
   const [isResetPasswordRoute, setIsResetPasswordRoute] = useState(
     () => window.location.pathname === '/reset-password'
   );
@@ -33,7 +35,15 @@ function MainLayout() {
   }
 
   if (!isAuthenticated) {
-    return <AuthPage />;
+    if (!authScreenMode) {
+      return <HomePage onOpenAuth={(mode) => setAuthScreenMode(mode)} />;
+    }
+    return (
+      <AuthPage
+        initialMode={authScreenMode}
+        onBackHome={() => setAuthScreenMode(null)}
+      />
+    );
   }
 
   return (
