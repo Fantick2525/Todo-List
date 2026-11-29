@@ -6,6 +6,7 @@ import { useToast } from './ToastContext';
 import { useAuth } from './AuthContext';
 
 export type TaskBoardFilter = 'all' | Priority | 'overdue';
+export type TaskSortBy = 'default' | 'deadline' | 'priority' | 'newest';
 
 interface TaskContextType {
   tasks: Task[];
@@ -17,6 +18,8 @@ interface TaskContextType {
   setSearchQuery: (q: string) => void;
   priorityFilter: TaskBoardFilter;
   setPriorityFilter: (filter: TaskBoardFilter) => void;
+  sortBy: TaskSortBy;
+  setSortBy: (sort: TaskSortBy) => void;
   createTask: (data: Omit<Task, 'id' | 'date_created'>) => Promise<Task>;
   updateTask: (id: string | number, updates: Partial<Task>) => Promise<Task>;
   deleteTask: (id: string | number) => Promise<void>;
@@ -38,6 +41,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeProjectId, setActiveProjectId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [priorityFilter, setPriorityFilter] = useState<TaskBoardFilter>('all');
+  const [sortBy, setSortBy] = useState<TaskSortBy>('default');
 
   const refreshTasks = async () => {
     try {
@@ -148,21 +152,37 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Фильтрация по текущему проекту, поисковому запросу и приоритету/просрочке
-  const filteredTasks = tasks.filter((t) => {
-    const matchesProject = !activeProjectId || !t.project_id || t.project_id === activeProjectId;
-    const matchesSearch =
-      !searchQuery.trim() ||
-      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesFilter =
-      priorityFilter === 'all'
-        ? true
-        : priorityFilter === 'overdue'
-        ? isTaskOverdue(t.deadline, t.status)
-        : t.priority === priorityFilter;
-    return matchesProject && matchesSearch && matchesFilter;
-  });
+  // Фильтрация по текущему проекту, поисковому запросу и приоритету/просрочке + сортировка
+  const PRIORITY_WEIGHT: Record<Priority, number> = { high: 3, medium: 2, low: 1 };
+  const filteredTasks = tasks
+    .filter((t) => {
+      const matchesProject = !activeProjectId || !t.project_id || t.project_id === activeProjectId;
+      const matchesSearch =
+        !searchQuery.trim() ||
+        t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.description.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesFilter =
+        priorityFilter === 'all'
+          ? true
+          : priorityFilter === 'overdue'
+          ? isTaskOverdue(t.deadline, t.status)
+          : t.priority === priorityFilter;
+      return matchesProject && matchesSearch && matchesFilter;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'deadline') {
+        const da = a.deadline ? new Date(a.deadline).getTime() : Number.MAX_SAFE_INTEGER;
+        const db = b.deadline ? new Date(b.deadline).getTime() : Number.MAX_SAFE_INTEGER;
+        return da - db;
+      }
+      if (sortBy === 'priority') {
+        return (PRIORITY_WEIGHT[b.priority] || 0) - (PRIORITY_WEIGHT[a.priority] || 0);
+      }
+      if (sortBy === 'newest') {
+        return new Date(b.date_created || 0).getTime() - new Date(a.date_created || 0).getTime();
+      }
+      return 0;
+    });
 
   return (
     <TaskContext.Provider
@@ -176,6 +196,8 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSearchQuery,
         priorityFilter,
         setPriorityFilter,
+        sortBy,
+        setSortBy,
         createTask,
         updateTask,
         deleteTask,
