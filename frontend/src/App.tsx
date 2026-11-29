@@ -5,6 +5,7 @@ import { ProjectProvider } from './context/ProjectContext';
 import { ToastProvider } from './context/ToastContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
+import { Footer } from './components/layout/Footer';
 import { BoardPage } from './pages/BoardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ReportsPage } from './pages/ReportsPage';
@@ -90,6 +91,9 @@ function MainLayout() {
           )}
         </main>
       </div>
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }
