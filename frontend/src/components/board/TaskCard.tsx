@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { Priority, Task } from '../../types';
 import { Badge } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useTasks } from '../../context/TaskContext';
 import { useProjects } from '../../context/ProjectContext';
 import {
@@ -26,6 +27,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const [editPriority, setEditPriority] = useState<Priority>(task.priority);
   const [editDeadline, setEditDeadline] = useState(() => toDateInputValue(task.deadline));
   const [showDeadlineInput, setShowDeadlineInput] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   const { deleteTask, completeTask, restoreTask, toggleSubtask, addSubtask, updateTask } =
     useTasks();
@@ -359,7 +361,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               Изменить срок
             </button>
             <button
-              onClick={() => deleteTask(task.id)}
+              type="button"
+              onClick={() => setIsDeleteModalOpen(true)}
               className="px-2.5 py-1 rounded-lg border border-gray-200 text-[#ef4444] text-[11px] font-medium hover:bg-red-50 hover:border-red-200 transition-colors"
             >
               Удалить
@@ -367,6 +370,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        isOpen={isDeleteModalOpen}
+        taskName={task.name}
+        onConfirm={() => deleteTask(task.id)}
+        onClose={() => setIsDeleteModalOpen(false)}
+      />
     </div>
   );
 };
