@@ -309,6 +309,21 @@ export const tasksApi = {
     return result;
   },
 
+  // Отметка задачи как выполненной: PATCH /api/tasks/{id}/complete
+  completeTask: async (taskId: string | number): Promise<void> => {
+    try {
+      await apiClient.patch(`/api/tasks/${taskId}/complete`);
+    } catch (err) {
+      console.warn('Сервер недоступен, завершение задачи локально:', err);
+    }
+
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const updated = current.map((t) =>
+      t.id === taskId ? { ...t, status: 'completed' as const } : t
+    );
+    setLocal(STORAGE_KEYS.TASKS, updated);
+  },
+
   // Восстановление удаленной задачи (перевод из 'deleted' в 'active')
   // TODO: подключить к API бэкенда (PUT /api/tasks/{id}/restore)
   restoreTask: async (taskId: string | number): Promise<Task> => {

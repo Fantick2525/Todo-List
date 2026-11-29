@@ -27,7 +27,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const [editDeadline, setEditDeadline] = useState(() => toDateInputValue(task.deadline));
   const [showDeadlineInput, setShowDeadlineInput] = useState(false);
 
-  const { deleteTask, restoreTask, toggleSubtask, addSubtask, updateTask } = useTasks();
+  const { deleteTask, completeTask, restoreTask, toggleSubtask, addSubtask, updateTask } =
+    useTasks();
   const { projects } = useProjects();
 
   // Синхронизируем поля редактора при обновлении задачи с сервера
@@ -332,7 +333,16 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
           )}
 
           {/* Bottom Action Buttons */}
-          <div className="pt-2 flex items-center justify-between gap-1 border-t border-gray-100">
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-gray-100">
+            {!isCompleted && (
+              <button
+                type="button"
+                onClick={() => completeTask(task.id)}
+                className="px-2.5 py-1 rounded-lg border border-green-200 bg-[#dcfce7] text-[#16a34a] text-[11px] font-semibold hover:bg-green-100 transition-colors"
+              >
+                Выполнить
+              </button>
+            )}
             <button
               onClick={() => setIsEditing(true)}
               className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 text-[11px] font-medium hover:bg-gray-50 transition-colors"

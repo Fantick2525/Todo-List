@@ -12,6 +12,7 @@ interface TaskContextType {
   createTask: (data: Omit<Task, 'id' | 'date_created'>) => Promise<Task>;
   updateTask: (id: string | number, updates: Partial<Task>) => Promise<Task>;
   deleteTask: (id: string | number) => Promise<void>;
+  completeTask: (id: string | number) => Promise<void>;
   restoreTask: (id: string | number) => Promise<Task>;
   toggleSubtask: (taskId: string | number, subtaskId: string) => Promise<Task>;
   addSubtask: (taskId: string | number, title: string) => Promise<Task>;
@@ -48,6 +49,11 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteTask = async (id: string | number) => {
     await tasksApi.deleteTask(id);
+    await refreshTasks();
+  };
+
+  const completeTask = async (id: string | number) => {
+    await tasksApi.completeTask(id);
     await refreshTasks();
   };
 
@@ -91,6 +97,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
         createTask,
         updateTask,
         deleteTask,
+        completeTask,
         restoreTask,
         toggleSubtask,
         addSubtask,
