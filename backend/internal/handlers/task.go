@@ -10,9 +10,22 @@ import (
 
 	"github.com/Fantick2525/Todo-List/backend/internal/database"
 	"github.com/Fantick2525/Todo-List/backend/internal/models"
+	"github.com/Fantick2525/Todo-List/backend/internal/ws"
 )
 
-type TaskHandler struct{}
+type TaskHandler struct {
+	Hub *ws.Hub
+}
+
+func (h *TaskHandler) emit(userID int, action, message string) {
+	if h.Hub != nil {
+		h.Hub.Broadcast(userID, ws.Event{
+			Type:    "tasks_updated",
+			Action:  action,
+			Message: message,
+		})
+	}
+}
 
 // 1. СОЗДАНИЕ ЗАДАЧИ
 func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
@@ -52,6 +65,7 @@ func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.emit(userID, "created", "Создана задача «"+task.Name+"»")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(task)
 }
@@ -144,6 +158,7 @@ func (h *TaskHandler) UpdateTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.emit(userID, "updated", "Задача обновлена")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Задача обновлена"})
 }
 
@@ -171,6 +186,7 @@ func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.emit(userID, "deleted", "Задача перемещена в корзину")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Задача удалена"})
 }
 
@@ -208,6 +224,7 @@ func (h *TaskHandler) RestoreTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.emit(userID, "restored", "Задача восстановлена")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Задача восстановлена"})
 }
 
@@ -245,6 +262,7 @@ func (h *TaskHandler) CompleteTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.emit(userID, "completed", "Задача выполнена")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Задача выполнена"})
 }
 
@@ -269,6 +287,7 @@ func (h *TaskHandler) EmptyTrash(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.emit(userID, "trash_emptied", "Корзина очищена")
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Корзина очищена"})
 }

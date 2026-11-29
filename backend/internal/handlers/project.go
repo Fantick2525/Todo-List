@@ -10,9 +10,22 @@ import (
 
 	"github.com/Fantick2525/Todo-List/backend/internal/database"
 	"github.com/Fantick2525/Todo-List/backend/internal/models"
+	"github.com/Fantick2525/Todo-List/backend/internal/ws"
 )
 
-type ProjectHandler struct{}
+type ProjectHandler struct {
+	Hub *ws.Hub
+}
+
+func (h *ProjectHandler) emit(userID int, action, message string) {
+	if h.Hub != nil {
+		h.Hub.Broadcast(userID, ws.Event{
+			Type:    "projects_updated",
+			Action:  action,
+			Message: message,
+		})
+	}
+}
 
 // 1. СПИСОК ПРОЕКТОВ ПОЛЬЗОВАТЕЛЯ
 func (h *ProjectHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
@@ -84,6 +97,7 @@ func (h *ProjectHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.emit(userID, "created", "Создан проект «"+proj.Name+"»")
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(proj)
@@ -127,6 +141,7 @@ func (h *ProjectHandler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.emit(userID, "updated", "Проект переименован в «"+name+"»")
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"id": projectID, "name": name})
 }
@@ -156,6 +171,7 @@ func (h *ProjectHandler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.emit(userID, "deleted", "Проект удалён")
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Проект удалён"})
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/Fantick2525/Todo-List/backend/internal/database"
 	"github.com/Fantick2525/Todo-List/backend/internal/handlers"
 	"github.com/Fantick2525/Todo-List/backend/internal/middleware"
+	"github.com/Fantick2525/Todo-List/backend/internal/ws"
 	"github.com/joho/godotenv"
 )
 
@@ -44,15 +45,17 @@ func main() {
 		port = "8080"
 	}
 
-	// Инициализация обработчиков
+	// Инициализация WebSocket-хаба и обработчиков
+	wsHub := ws.NewHub()
 	authHandler := &handlers.AuthHandler{JwtKey: jwtKey}
-	taskHandler := &handlers.TaskHandler{}
-	projectHandler := &handlers.ProjectHandler{}
+	taskHandler := &handlers.TaskHandler{Hub: wsHub}
+	projectHandler := &handlers.ProjectHandler{Hub: wsHub}
 	reportHandler := &handlers.ReportHandler{}
 
 	mux := http.NewServeMux()
 
-	// Публичные маршруты (Арсений)
+	// Публичные маршруты (Арсений) и WebSocket
+	mux.HandleFunc("/ws", wsHub.HandleWS(jwtKey))
 	mux.HandleFunc("/register", authHandler.Register)
 	mux.HandleFunc("/login", authHandler.Login)
 	mux.HandleFunc("/forgot-password", authHandler.ForgotPassword)
