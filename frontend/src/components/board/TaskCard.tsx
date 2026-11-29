@@ -235,14 +235,20 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
       {isDeleted ? (
         <div className="pt-2">
           <button
+            type="button"
             onClick={() => restoreTask(task.id)}
-            className="text-xs font-bold text-[#1d5bd8] hover:underline transition-all"
+            className="px-3 py-1.5 -ml-2 rounded-lg text-xs font-bold text-[#1d5bd8] hover:bg-blue-50 transition-all"
           >
             Восстановить
           </button>
         </div>
       ) : (
-        <div className="flex items-center justify-between pt-1">
+        <button
+          type="button"
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="w-full flex items-center justify-between py-2 px-2 -mx-2 rounded-xl hover:bg-gray-50 transition-colors text-left"
+          aria-label={isExpanded ? 'Свернуть' : 'Раскрыть'}
+        >
           <span
             className={`text-xs font-medium ${
               isOverdue ? 'text-[#dc2626] font-semibold' : 'text-gray-600'
@@ -251,23 +257,20 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             {formatShortTaskDate(task.deadline)}
           </span>
 
-          <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="text-gray-500 hover:text-gray-900 transition-colors p-1"
-            aria-label={isExpanded ? 'Свернуть' : 'Раскрыть'}
-          >
-            {isExpanded ? (
-              <ChevronUp className="w-4 h-4 text-gray-500" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-gray-500" />
-            )}
-          </button>
-        </div>
+          {isExpanded ? (
+            <ChevronUp className="w-4 h-4 text-gray-500" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-gray-500" />
+          )}
+        </button>
       )}
 
       {/* Expanded Details Section */}
       {isExpanded && !isDeleted && (
-        <div className="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-600 space-y-3 animate-in fade-in duration-150">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="mt-2 pt-3 border-t border-gray-100 text-xs text-gray-600 space-y-3 animate-in fade-in duration-150 cursor-default"
+        >
           {/* Metadata */}
           <div className="space-y-0.5 text-[11px] text-gray-500">
             <div>Создана: {formatFullTaskDate(task.date_created)}</div>
@@ -283,24 +286,25 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               </span>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               {subtasks.map((sub) => (
-                <div
+                <button
                   key={sub.id}
+                  type="button"
                   onClick={() => toggleSubtask(task.id, sub.id)}
-                  className="flex items-center gap-2 cursor-pointer group select-none"
+                  className="w-full flex items-center gap-2.5 py-1.5 px-2 -mx-2 rounded-xl hover:bg-gray-50 cursor-pointer group select-none text-left transition-colors"
                 >
                   <div
-                    className={`w-4 h-4 rounded flex items-center justify-center transition-colors ${
+                    className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                       sub.completed
                         ? 'bg-[#1d5bd8] text-white'
                         : 'border border-gray-300 group-hover:border-gray-400 bg-white'
                     }`}
                   >
-                    {sub.completed && <Check className="w-3 h-3 stroke-[3]" />}
+                    {sub.completed && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                   </div>
                   <span
-                    className={`text-xs transition-colors ${
+                    className={`text-xs transition-colors flex-1 ${
                       sub.completed
                         ? 'line-through text-gray-400'
                         : 'text-gray-800 group-hover:text-gray-900'
@@ -308,31 +312,31 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                   >
                     {sub.title}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
 
             {/* Add Subtask Link / Form */}
             {isAddingSubtask ? (
-              <form onSubmit={handleAddSubtask} className="mt-2 flex gap-1">
+              <form onSubmit={handleAddSubtask} className="mt-2 flex gap-1.5">
                 <input
                   type="text"
                   autoFocus
                   value={newSubtaskTitle}
                   onChange={(e) => setNewSubtaskTitle(e.target.value)}
                   placeholder="Новая подзадача..."
-                  className="flex-1 px-2 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1d5bd8]"
+                  className="flex-1 px-3 py-1.5 text-xs border border-gray-300 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#1d5bd8]"
                 />
                 <button
                   type="submit"
-                  className="px-2 py-1 bg-[#1d5bd8] text-white text-xs font-semibold rounded-lg"
+                  className="px-3 py-1.5 bg-[#1d5bd8] text-white text-xs font-semibold rounded-xl"
                 >
                   +
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsAddingSubtask(false)}
-                  className="px-2 py-1 text-xs text-gray-500"
+                  className="px-3 py-1.5 text-xs text-gray-500 rounded-xl hover:bg-gray-100"
                 >
                   ✕
                 </button>
@@ -341,7 +345,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               <button
                 type="button"
                 onClick={() => setIsAddingSubtask(true)}
-                className="mt-2 text-xs font-medium text-[#1d5bd8] hover:underline"
+                className="mt-1.5 py-1.5 px-2.5 -ml-2.5 rounded-xl text-xs font-semibold text-[#1d5bd8] hover:bg-blue-50 transition-colors"
               >
                 + Добавить подзадачу...
               </button>
@@ -355,7 +359,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                 type="date"
                 value={editDeadline}
                 onChange={(e) => setEditDeadline(e.target.value)}
-                className="px-2.5 py-1 border border-gray-300 rounded-lg text-xs flex-1 bg-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#1d5bd8]"
+                className="px-3 py-1.5 border border-gray-300 rounded-xl text-xs flex-1 bg-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#1d5bd8]"
               />
               <button
                 type="button"
@@ -369,7 +373,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                   });
                   setShowDeadlineInput(false);
                 }}
-                className="px-2.5 py-1 bg-[#1d5bd8] text-white rounded-lg text-xs font-semibold hover:bg-[#1a50c0]"
+                className="px-3.5 py-1.5 bg-[#1d5bd8] text-white rounded-xl text-xs font-semibold hover:bg-[#1a50c0]"
               >
                 ОК
               </button>
@@ -377,35 +381,37 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
           )}
 
           {/* Bottom Action Buttons */}
-          <div className="pt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-gray-100">
+          <div className="pt-2.5 flex flex-wrap items-center gap-2 border-t border-gray-100">
             {!isCompleted && (
               <button
                 type="button"
                 onClick={() => completeTask(task.id)}
-                className="px-2.5 py-1 rounded-lg border border-green-200 bg-[#dcfce7] text-[#16a34a] text-[11px] font-semibold hover:bg-green-100 transition-colors"
+                className="px-3.5 py-2 rounded-xl border border-green-200 bg-[#dcfce7] text-[#16a34a] text-xs font-semibold hover:bg-green-100 transition-colors"
               >
                 Выполнить
               </button>
             )}
             <button
+              type="button"
               onClick={() => setIsEditing(true)}
-              className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 text-[11px] font-medium hover:bg-gray-50 transition-colors"
+              className="px-3.5 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-medium hover:bg-gray-50 transition-colors"
             >
               Редактировать
             </button>
             <button
+              type="button"
               onClick={() => {
                 setEditDeadline(toDateInputValue(task.deadline));
                 setShowDeadlineInput(!showDeadlineInput);
               }}
-              className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 text-[11px] font-medium hover:bg-gray-50 transition-colors"
+              className="px-3.5 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-medium hover:bg-gray-50 transition-colors"
             >
               Изменить срок
             </button>
             <button
               type="button"
               onClick={() => setIsDeleteModalOpen(true)}
-              className="px-2.5 py-1 rounded-lg border border-gray-200 text-[#ef4444] text-[11px] font-medium hover:bg-red-50 hover:border-red-200 transition-colors"
+              className="px-3.5 py-2 rounded-xl border border-gray-200 text-[#ef4444] text-xs font-medium hover:bg-red-50 hover:border-red-200 transition-colors"
             >
               Удалить
             </button>
