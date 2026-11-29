@@ -3,6 +3,8 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Fantick2525/Todo-List/backend/internal/database"
@@ -24,8 +26,7 @@ func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
 	}
 	task.DateCreated = time.Now()
 
-	query := `INSERT INTO tasks (user_id, name, description, deadline, priority, status, date_created) 
-	          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`
+	query := `INSERT INTO tasks (user_id, name, description, deadline, priority, status, date_created) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`
 
 	var deadline interface{} = nil
 	if !task.Deadline.IsZero() {
@@ -52,4 +53,43 @@ func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Задача удалена"})
+}
+
+// ОТМЕТИТЬ ЗАДАЧУ КАК ВЫПОЛНЕННУЮ
+func (h *TaskHandler) CompleteTask(w http.ResponseWriter, r *http.Request) {
+	userIDStr, ok := r.Context().Value("userID").(string)
+	if !ok {
+		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
+		return
+	}
+	userID, _ := strconv.Atoi(userIDStr)
+
+	// URL будет вида /tasks/5/complete
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 4 {
+		http.Error(w, "Неверный URL", http.StatusBadRequest)
+		return
+	}
+
+	taskID, err := strconv.Atoi(pathParts[2])
+	if err != nil {
+		http.Error(w, "Неверный ID задачи", http.StatusBadRequest)
+		return
+	}
+
+	// Меняем статус на 'completed'
+	query := `UPDATE tasks SET status='completed' WHERE id=$1 AND user_id=$2`
+	res, err := database.DB.Exec(query, taskID, userID)
+	if err != nil {
+		http.Error(w, "Ошибка обновления", http.StatusInternalServerError)
+		return
+	}
+
+	rowsAffected, _ := res.RowsAffected()
+	if rowsAffected == 0 {
+		http.Error(w, "Задача не найдена", http.StatusNotFound)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Задача выполнена"})
 }
