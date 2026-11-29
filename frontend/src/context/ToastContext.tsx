@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'info';
@@ -7,6 +7,7 @@ interface ToastItem {
   id: number;
   message: string;
   type: ToastType;
+  leaving?: boolean;
 }
 
 interface ToastContextType {
@@ -17,18 +18,38 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<number, number>>(new Map());
 
   const removeToast = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    const existingTimer = timersRef.current.get(id);
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
+      timersRef.current.delete(id);
+    }
+
+    setToasts((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, leaving: true } : t))
+    );
+
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 300);
   }, []);
 
   const showToast = useCallback(
     (message: string, type: ToastType = 'info') => {
       const id = Date.now() + Math.floor(Math.random() * 1000);
-      setToasts((prev) => [...prev, { id, message, type }]);
-      window.setTimeout(() => {
+
+      setToasts((prev) => {
+        // Убираем дубликаты и ограничиваем стек до 2 последних уведомлений
+        const filtered = prev.filter((t) => t.message !== message && !t.leaving);
+        return [...filtered.slice(-1), { id, message, type, leaving: false }];
+      });
+
+      const timer = window.setTimeout(() => {
         removeToast(id);
-      }, 3500);
+      }, 2400);
+      timersRef.current.set(id, timer);
     },
     [removeToast]
   );
@@ -42,10 +63,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         {toasts.map((toast) => {
           const style =
             toast.type === 'success'
-              ? 'bg-white border-green-200 text-gray-900'
+              ? 'bg-white border-green-400/70 text-gray-900'
               : toast.type === 'error'
-              ? 'bg-white border-red-200 text-gray-900'
-              : 'bg-white border-blue-200 text-gray-900';
+              ? 'bg-white border-red-400/70 text-gray-900'
+              : 'bg-white border-blue-400/70 text-gray-900';
 
           const Icon =
             toast.type === 'success'
@@ -64,7 +85,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-200 ${style}`}
+              className={`pointer-events-auto flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-lg transition-all duration-300 ease-in-out ${
+                toast.leaving
+                  ? 'opacity-0 translate-x-10 scale-95'
+                  : 'opacity-100 translate-x-0 scale-100 animate-in fade-in slide-in-from-bottom-2'
+              } ${style}`}
             >
               <Icon className={`w-5 h-5 shrink-0 ${iconColor}`} />
               <span className="text-xs font-semibold flex-1">{toast.message}</span>
