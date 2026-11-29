@@ -18,6 +18,17 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const buildInitials = (value: string): string => {
+  const parts = value.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}.`.toUpperCase();
+  }
+  if (parts.length === 1) {
+    return `${parts[0].slice(0, 2)}.`.toUpperCase();
+  }
+  return 'П.';
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [token, setToken] = useState<string | null>(() => {
     const savedToken = localStorage.getItem('token');
@@ -41,7 +52,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Валидируем сохраненный токен при старте приложения
     const verifyToken = async () => {
       if (!token) {
-        if (isMounted) setIsAuthChecking(false);
+        if (isMounted) {
+          setUser(INITIAL_USER);
+          setNotificationSettings(INITIAL_NOTIFICATION_SETTINGS);
+          setIsAuthChecking(false);
+        }
         return;
       }
 
@@ -51,19 +66,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!isValid) {
         authApi.logout();
         setToken(null);
+        setUser(INITIAL_USER);
+        setIsAuthChecking(false);
+        return;
       }
+
+      // Загрузка профиля и настроек только для авторизованного пользователя
+      userApi.getProfile().then((data) => {
+        if (isMounted) setUser(data);
+      });
+      userApi.getNotificationSettings().then((data) => {
+        if (isMounted) setNotificationSettings(data);
+      });
       setIsAuthChecking(false);
     };
 
     verifyToken();
-
-    // Загрузка профиля и настроек
-    userApi.getProfile().then((data) => {
-      if (isMounted) setUser(data);
-    });
-    userApi.getNotificationSettings().then((data) => {
-      if (isMounted) setNotificationSettings(data);
-    });
 
     return () => {
       isMounted = false;
@@ -73,26 +91,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (loginValue: string, password: string) => {
     const cleanLogin = loginValue.trim();
     const res = await authApi.login(cleanLogin, password);
-    setToken(res.token);
-    setUser((prev) => ({
-      ...prev,
+    const existing = await userApi.getProfile();
+    const nextName = existing.name || cleanLogin;
+    const savedProfile = await userApi.updateProfile({
       login: cleanLogin,
-    }));
+      name: nextName,
+      initials: existing.initials && existing.initials !== 'П.' ? existing.initials : buildInitials(nextName),
+    });
+    setUser(savedProfile);
+    setToken(res.token);
   };
 
   const register = async (loginValue: string, email: string, password: string) => {
     const cleanLogin = loginValue.trim();
     const cleanEmail = email.trim();
     await authApi.register(cleanLogin, cleanEmail, password);
-    // Вход на бэкенде идет по login, поэтому сразу авторизуемся с тем же логином
-    await login(cleanLogin, password);
-    setUser((prev) => ({
-      ...prev,
+    // Вход на бэкенде идет по login, поэтому сразу авторизуемся и сохраняем профиль нового пользователя
+    const res = await authApi.login(cleanLogin, password);
+    const savedProfile = await userApi.updateProfile({
       login: cleanLogin,
       name: cleanLogin,
       email: cleanEmail,
-      initials: cleanLogin.slice(0, 2).toUpperCase(),
-    }));
+      phone: '',
+      initials: buildInitials(cleanLogin),
+      avatar: undefined,
+    });
+    setUser(savedProfile);
+    setToken(res.token);
   };
 
   const logout = () => {

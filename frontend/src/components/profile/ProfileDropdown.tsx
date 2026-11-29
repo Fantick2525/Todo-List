@@ -39,11 +39,15 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
     >
       {/* User Info Header */}
       <div className="p-4 flex items-center gap-3">
-        <div className="w-11 h-11 rounded-full bg-[#ef4444] text-white flex items-center justify-center font-bold text-sm shrink-0">
-          {user.initials || 'ИИ.'}
+        <div className="w-11 h-11 rounded-full bg-[#ef4444] text-white flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden">
+          {user.avatar ? (
+            <img src={user.avatar} alt={user.name || user.login} className="w-full h-full object-cover" />
+          ) : (
+            user.initials || 'П.'
+          )}
         </div>
         <div className="overflow-hidden">
-          <div className="font-bold text-gray-900 text-sm truncate">{user.name}</div>
+          <div className="font-bold text-gray-900 text-sm truncate">{user.name || user.login || 'Пользователь'}</div>
           <div className="text-xs text-gray-500 truncate">{user.email}</div>
         </div>
       </div>

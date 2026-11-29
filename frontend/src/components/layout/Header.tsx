@@ -144,11 +144,19 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
             }}
             className="flex items-center gap-2.5 p-1 rounded-full hover:bg-gray-50 transition-colors focus:outline-none"
           >
-            <div className="w-9 h-9 rounded-full bg-[#ef4444] text-white flex items-center justify-center font-bold text-xs shadow-sm">
-              {user.initials || 'ИИ.'}
+            <div className="w-9 h-9 rounded-full bg-[#ef4444] text-white flex items-center justify-center font-bold text-xs shadow-sm overflow-hidden">
+              {user.avatar ? (
+                <img src={user.avatar} alt={user.name || user.login} className="w-full h-full object-cover" />
+              ) : (
+                user.initials || 'П.'
+              )}
             </div>
             <span className="font-semibold text-gray-900 text-sm hidden sm:inline">
-              {user.name.split(' ')[0]} {user.name.split(' ')[1] ? user.name.split(' ')[1][0] + '.' : ''}
+              {(() => {
+                const displayName = (user.name || user.login || 'Пользователь').trim();
+                const parts = displayName.split(/\s+/);
+                return parts[1] ? `${parts[0]} ${parts[1][0]}.` : parts[0];
+              })()}
             </span>
             {isProfileOpen ? (
               <ChevronUp className="w-4 h-4 text-gray-700" />

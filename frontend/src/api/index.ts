@@ -423,13 +423,39 @@ export const projectsApi = {
 // USER PROFILE & SETTINGS API
 // TODO: подключить к API бэкенда (GET /api/user, PUT /api/user, PUT /api/settings)
 // ----------------------------------------------------
+const buildUserInitials = (value: string): string => {
+  const parts = value.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}.`.toUpperCase();
+  }
+  if (parts.length === 1) {
+    return `${parts[0].slice(0, 2)}.`.toUpperCase();
+  }
+  return 'П.';
+};
+
 export const userApi = {
   getProfile: async (): Promise<UserProfile> => {
-    return getLocal<UserProfile>(STORAGE_KEYS.USER, INITIAL_USER);
+    const saved = getLocal<UserProfile | null>(STORAGE_KEYS.USER, null);
+    if (saved && (saved.name || saved.login)) {
+      return saved;
+    }
+
+    const currentLogin = localStorage.getItem('current_user_login') || '';
+    if (currentLogin) {
+      return {
+        ...INITIAL_USER,
+        login: currentLogin,
+        name: currentLogin,
+        initials: buildUserInitials(currentLogin),
+      };
+    }
+
+    return INITIAL_USER;
   },
 
   updateProfile: async (profile: Partial<UserProfile>): Promise<UserProfile> => {
-    const current = getLocal<UserProfile>(STORAGE_KEYS.USER, INITIAL_USER);
+    const current = await userApi.getProfile();
     const updated = { ...current, ...profile };
     setLocal(STORAGE_KEYS.USER, updated);
     return updated;

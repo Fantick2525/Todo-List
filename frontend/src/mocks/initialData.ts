@@ -73,12 +73,12 @@ export const INITIAL_TASKS: Task[] = [
 ];
 
 export const INITIAL_USER: UserProfile = {
-  id: 1,
-  login: 'ivan_i',
-  name: 'Иван Иванов',
-  email: 'Sergek27@mail.ru',
-  phone: '88005553535',
-  initials: 'ИИ.',
+  id: 0,
+  login: '',
+  name: '',
+  email: '',
+  phone: '',
+  initials: 'П.',
 };
 
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
