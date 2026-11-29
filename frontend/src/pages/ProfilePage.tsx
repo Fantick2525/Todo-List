@@ -8,6 +8,17 @@ interface ProfilePageProps {
   onBack: () => void;
 }
 
+const getInitialsFromName = (fullName: string): string => {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}.`.toUpperCase();
+  }
+  if (parts.length === 1) {
+    return `${parts[0].slice(0, 2)}.`.toUpperCase();
+  }
+  return 'П.';
+};
+
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
   const { user, token, updateUser, notificationSettings, updateNotificationSettings } = useAuth();
 
@@ -85,10 +96,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
       }
     }
 
+    const cleanName = name.trim() || user.name;
     await updateUser({
-      name,
+      name: cleanName,
       email,
       phone,
+      initials: getInitialsFromName(cleanName),
       avatar: avatarPreview || undefined,
     });
     await updateNotificationSettings(settings);
@@ -128,7 +141,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  user.initials ? user.initials.replace('.', '') : 'ИИ'
+                  getInitialsFromName(name).replace('.', '')
                 )}
               </div>
 
