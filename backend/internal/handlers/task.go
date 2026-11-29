@@ -13,20 +13,29 @@ import (
 
 type TaskHandler struct{}
 
-// СОЗДАНИЕ ЗАДАЧи
+// 1. СОЗДАНИЕ ЗАДАЧИ
 func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
+	userIDStr, ok := r.Context().Value("userID").(string)
+	if !ok {
+		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
+		return
+	}
+	userID, _ := strconv.Atoi(userIDStr)
+
 	var task models.Task
 	if err := json.NewDecoder(r.Body).Decode(&task); err != nil {
 		http.Error(w, "Неверный формат данных", http.StatusBadRequest)
 		return
 	}
 
+	task.UserID = userID
 	if task.Status == "" {
 		task.Status = "active"
 	}
 	task.DateCreated = time.Now()
 
-	query := `INSERT INTO tasks (user_id, name, description, deadline, priority, status, date_created) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`
+	query := `INSERT INTO tasks (user_id, name, description, deadline, priority, status, date_created) 
+	          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`
 
 	var deadline interface{} = nil
 	if !task.Deadline.IsZero() {
@@ -43,20 +52,8 @@ func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(task)
 }
 
-// УДАЛЕНИЕ ЗАДАЧИ (Мягкое удаление)
-func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Path[len("/tasks/"):]
-	_, err := database.DB.Exec("UPDATE tasks SET status='deleted' WHERE id=$1", id)
-	if err != nil {
-		http.Error(w, "Ошибка удаления", http.StatusInternalServerError)
-		return
-	}
-
-	json.NewEncoder(w).Encode(map[string]string{"message": "Задача удалена"})
-}
-
-// ОТМЕТИТЬ ЗАДАЧУ КАК ВЫПОЛНЕННУЮ
-func (h *TaskHandler) CompleteTask(w http.ResponseWriter, r *http.Request) {
+// 2. ПОЛУЧЕНИЕ СПИСКА ЗАДАЧ
+func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 	userIDStr, ok := r.Context().Value("userID").(string)
 	if !ok {
 		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
@@ -64,7 +61,107 @@ func (h *TaskHandler) CompleteTask(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, _ := strconv.Atoi(userIDStr)
 
-	// URL будет вида /tasks/5/complete
+	query := `SELECT id, user_id, name, description, deadline, priority, status, date_created 
+	          FROM tasks WHERE user_id = $1 AND status != 'deleted'`
+
+	rows, err := database.DB.Query(query, userID)
+	if err != nil {
+		http.Error(w, "Ошибка чтения БД", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	var tasks []models.Task
+	for rows.Next() {
+		var t models.Task
+		rows.Scan(&t.ID, &t.UserID, &t.Name, &t.Description, &t.Deadline, &t.Priority, &t.Status, &t.DateCreated)
+		tasks = append(tasks, t)
+	}
+
+	json.NewEncoder(w).Encode(tasks)
+}
+
+// 3. РЕДАКТИРОВАНИЕ ЗАДАЧИ
+func (h *TaskHandler) UpdateTask(w http.ResponseWriter, r *http.Request) {
+	userIDStr, ok := r.Context().Value("userID").(string)
+	if !ok {
+		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
+		return
+	}
+	userID, _ := strconv.Atoi(userIDStr)
+
+	idStr := strings.TrimPrefix(r.URL.Path, "/tasks/")
+	taskID, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.Error(w, "Неверный ID задачи", http.StatusBadRequest)
+		return
+	}
+
+	var task models.Task
+	if err := json.NewDecoder(r.Body).Decode(&task); err != nil {
+		http.Error(w, "Неверный формат данных", http.StatusBadRequest)
+		return
+	}
+
+	query := `UPDATE tasks SET name=$1, description=$2, priority=$3, deadline=$4 
+	          WHERE id=$5 AND user_id=$6`
+
+	var deadline interface{} = nil
+	if !task.Deadline.IsZero() {
+		deadline = task.Deadline
+	}
+
+	res, err := database.DB.Exec(query, task.Name, task.Description, task.Priority, deadline, taskID, userID)
+	if err != nil {
+		http.Error(w, "Ошибка обновления", http.StatusInternalServerError)
+		return
+	}
+
+	rowsAffected, _ := res.RowsAffected()
+	if rowsAffected == 0 {
+		http.Error(w, "Задача не найдена или нет прав", http.StatusNotFound)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Задача обновлена"})
+}
+
+// 4. УДАЛЕНИЕ ЗАДАЧИ (Мягкое)
+func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
+	userIDStr, ok := r.Context().Value("userID").(string)
+	if !ok {
+		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
+		return
+	}
+	userID, _ := strconv.Atoi(userIDStr)
+
+	idStr := strings.TrimPrefix(r.URL.Path, "/tasks/")
+
+	query := `UPDATE tasks SET status='deleted' WHERE id=$1 AND user_id=$2`
+	res, err := database.DB.Exec(query, idStr, userID)
+	if err != nil {
+		http.Error(w, "Ошибка удаления", http.StatusInternalServerError)
+		return
+	}
+
+	rowsAffected, _ := res.RowsAffected()
+	if rowsAffected == 0 {
+		http.Error(w, "Задача не найдена", http.StatusNotFound)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Задача удалена"})
+}
+
+// 5. ВОССТАНОВЛЕНИЕ ЗАДАЧИ ИЗ КОРЗИНЫ
+func (h *TaskHandler) RestoreTask(w http.ResponseWriter, r *http.Request) {
+	userIDStr, ok := r.Context().Value("userID").(string)
+	if !ok {
+		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
+		return
+	}
+	userID, _ := strconv.Atoi(userIDStr)
+
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) < 4 {
 		http.Error(w, "Неверный URL", http.StatusBadRequest)
@@ -77,7 +174,43 @@ func (h *TaskHandler) CompleteTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Меняем статус на 'completed'
+	query := `UPDATE tasks SET status='active' WHERE id=$1 AND user_id=$2 AND status='deleted'`
+	res, err := database.DB.Exec(query, taskID, userID)
+	if err != nil {
+		http.Error(w, "Ошибка восстановления", http.StatusInternalServerError)
+		return
+	}
+
+	rowsAffected, _ := res.RowsAffected()
+	if rowsAffected == 0 {
+		http.Error(w, "Задача не найдена в корзине", http.StatusNotFound)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Задача восстановлена"})
+}
+
+// 6. ОТМЕТИТЬ ЗАДАЧУ КАК ВЫПОЛНЕННУЮ (Спринт 2)
+func (h *TaskHandler) CompleteTask(w http.ResponseWriter, r *http.Request) {
+	userIDStr, ok := r.Context().Value("userID").(string)
+	if !ok {
+		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
+		return
+	}
+	userID, _ := strconv.Atoi(userIDStr)
+
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 4 {
+		http.Error(w, "Неверный URL", http.StatusBadRequest)
+		return
+	}
+
+	taskID, err := strconv.Atoi(pathParts[2])
+	if err != nil {
+		http.Error(w, "Неверный ID задачи", http.StatusBadRequest)
+		return
+	}
+
 	query := `UPDATE tasks SET status='completed' WHERE id=$1 AND user_id=$2`
 	res, err := database.DB.Exec(query, taskID, userID)
 	if err != nil {
