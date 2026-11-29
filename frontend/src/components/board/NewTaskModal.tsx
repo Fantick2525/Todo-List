@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronDown, Folder } from 'lucide-react';
 import { Priority } from '../../types';
 import { useTasks } from '../../context/TaskContext';
@@ -8,6 +8,14 @@ interface NewTaskModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
+
+const getLocalTodayInput = (): string => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
 export const NewTaskModal: React.FC<NewTaskModalProps> = ({ isOpen, onClose }) => {
   const { createTask, activeProjectId } = useTasks();
@@ -20,6 +28,12 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({ isOpen, onClose }) =
   const [projectId, setProjectId] = useState(activeProjectId || 'study');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (isOpen) {
+      setProjectId(activeProjectId || 'study');
+    }
+  }, [isOpen, activeProjectId]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -31,7 +45,7 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({ isOpen, onClose }) =
       await createTask({
         name: name.trim(),
         description: description.trim(),
-        deadline: deadline || new Date().toISOString().split('T')[0],
+        deadline: deadline || getLocalTodayInput(),
         priority,
         status: 'active',
         project_id: projectId,
@@ -92,11 +106,10 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({ isOpen, onClose }) =
                 Дедлайн
               </label>
               <input
-                type="text"
+                type="date"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
-                placeholder="дд.мм.гггг"
-                className="w-full px-4 py-3 rounded-2xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8] transition-all"
+                className="w-full px-4 py-3 rounded-2xl border border-gray-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8] transition-all cursor-pointer"
               />
             </div>
 

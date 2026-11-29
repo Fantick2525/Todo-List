@@ -199,6 +199,27 @@ export const authApi = {
   },
 };
 
+// Приводим дату дедлайна (YYYY-MM-DD, DD.MM.YYYY или ISO) к формату RFC3339 для Go-бэкенда
+function formatDeadlineToISO(value?: string): string | undefined {
+  const raw = value?.trim();
+  if (!raw) return undefined;
+
+  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (isoDateMatch) {
+    const [, y, m, d] = isoDateMatch;
+    return new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59).toISOString();
+  }
+
+  const ruDateMatch = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(raw);
+  if (ruDateMatch) {
+    const [, d, m, y] = ruDateMatch;
+    return new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59).toISOString();
+  }
+
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+}
+
 // ----------------------------------------------------
 // TASKS API (Интеграция с Go Backend: POST /api/tasks, DELETE /api/tasks/{id})
 // ----------------------------------------------------
@@ -219,11 +240,12 @@ export const tasksApi = {
   // Реальный бэкенд: POST /api/tasks
   createTask: async (taskData: Omit<Task, 'id' | 'date_created'>): Promise<Task> => {
     let createdTask: Task;
+    const deadlineISO = formatDeadlineToISO(taskData.deadline);
     try {
       const res = await apiClient.post<Task>('/api/tasks', {
         name: taskData.name,
         description: taskData.description,
-        deadline: taskData.deadline ? new Date(taskData.deadline).toISOString() : new Date().toISOString(),
+        ...(deadlineISO ? { deadline: deadlineISO } : {}),
         priority: taskData.priority,
         status: taskData.status || 'active',
       });
@@ -264,7 +286,16 @@ export const tasksApi = {
   // TODO: подключить к API бэкенда (когда добавят PUT /api/tasks/{id})
   updateTask: async (taskId: string | number, updates: Partial<Task>): Promise<Task> => {
     try {
-      const res = await apiClient.put<Task>(`/api/tasks/${taskId}`, updates);
+      const payload: Partial<Task> = { ...updates };
+      if (updates.deadline !== undefined) {
+        const deadlineISO = formatDeadlineToISO(updates.deadline);
+        if (deadlineISO) {
+          payload.deadline = deadlineISO;
+        } else {
+          delete payload.deadline;
+        }
+      }
+      const res = await apiClient.put<Task>(`/api/tasks/${taskId}`, payload);
       if (res.data) return res.data;
     } catch {
       // локальный fallback
