@@ -5,7 +5,12 @@ import { Badge } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
 import { useTasks } from '../../context/TaskContext';
 import { useProjects } from '../../context/ProjectContext';
-import { formatFullTaskDate, formatShortTaskDate, toDateInputValue } from '../../utils/date';
+import {
+  formatFullTaskDate,
+  formatShortTaskDate,
+  isTaskOverdue,
+  toDateInputValue,
+} from '../../utils/date';
 
 interface TaskCardProps {
   task: Task;
@@ -33,6 +38,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
   const isCompleted = task.status === 'completed';
   const isDeleted = task.status === 'deleted';
+  const isOverdue = isTaskOverdue(task.deadline, task.status);
 
   // Расчет прогресса по подзадачам
   const subtasks = task.subtasks || [];
@@ -78,15 +84,24 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
   return (
     <div
-      className={`bg-white rounded-2xl shadow-xs border border-gray-200/90 border-l-[5px] ${getBorderColor()} p-4 transition-all duration-200 hover:shadow-md relative overflow-hidden`}
+      className={`rounded-2xl shadow-sm border border-l-[5px] ${getBorderColor()} ${
+        isOverdue
+          ? 'bg-red-50/70 border-red-300'
+          : 'bg-white border-gray-200/90'
+      } p-4 transition-all duration-200 hover:shadow-md relative overflow-hidden`}
     >
-      {/* Top Header: Badge */}
-      <div className="flex items-center justify-between mb-2.5">
+      {/* Top Header: Badge & Overdue Tag */}
+      <div className="flex items-center justify-between gap-2 mb-2.5">
         <Badge
           type={
             isCompleted ? 'Готово' : isDeleted ? 'Удалена' : task.priority
           }
         />
+        {isOverdue && (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fee2e2] text-[#dc2626]">
+            Просрочена
+          </span>
+        )}
       </div>
 
       {/* Editing Mode */}
@@ -161,7 +176,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
         <div className="flex items-center justify-between pt-1">
           <span
             className={`text-xs font-medium ${
-              isExpanded ? 'text-[#ef4444]' : 'text-gray-600'
+              isOverdue ? 'text-[#dc2626] font-semibold' : 'text-gray-600'
             }`}
           >
             {formatShortTaskDate(task.deadline)}

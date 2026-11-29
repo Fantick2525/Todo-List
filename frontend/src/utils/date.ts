@@ -50,3 +50,21 @@ export function formatFullTaskDate(value?: string, emptyLabel = '—'): string {
 
   return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
+
+// Проверяем, прошел ли срок выполнения активной задачи (раньше сегодняшнего дня)
+export function isTaskOverdue(deadline?: string, status?: string): boolean {
+  if (status === 'completed' || status === 'deleted') return false;
+
+  const deadlineDate = parseTaskDate(deadline);
+  if (!deadlineDate) return false;
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const deadlineStart = new Date(
+    deadlineDate.getFullYear(),
+    deadlineDate.getMonth(),
+    deadlineDate.getDate()
+  );
+
+  return deadlineStart.getTime() < todayStart.getTime();
+}
