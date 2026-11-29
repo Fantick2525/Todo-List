@@ -3,7 +3,6 @@ import { Task, UserProfile, NotificationSettings, Project, ReportData } from '..
 import {
   INITIAL_USER,
   INITIAL_NOTIFICATION_SETTINGS,
-  INITIAL_NOTIFICATIONS,
 } from '../mocks/initialData';
 
 // Базовый клиент Axios, использующий настроенный Vite Proxy на http://localhost:8080
@@ -514,11 +513,17 @@ export const userApi = {
 // ----------------------------------------------------
 export const notificationsApi = {
   getNotifications: async () => {
-    return getLocal(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
+    return getLocal<Array<{ id: string; title: string; description: string; unread: boolean; date?: string }>>(
+      STORAGE_KEYS.NOTIFICATIONS,
+      []
+    );
   },
 
   addNotification: async (title: string, description: string) => {
-    const current = getLocal(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
+    const current = getLocal<Array<{ id: string; title: string; description: string; unread: boolean; date?: string }>>(
+      STORAGE_KEYS.NOTIFICATIONS,
+      []
+    );
     const newItem = {
       id: 'notif_' + Date.now(),
       title,
@@ -532,7 +537,10 @@ export const notificationsApi = {
   },
 
   markAllAsRead: async () => {
-    const current = getLocal(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
+    const current = getLocal<Array<{ id: string; title: string; description: string; unread: boolean; date?: string }>>(
+      STORAGE_KEYS.NOTIFICATIONS,
+      []
+    );
     const updated = current.map((n) => ({ ...n, unread: false }));
     setLocal(STORAGE_KEYS.NOTIFICATIONS, updated);
     return updated;

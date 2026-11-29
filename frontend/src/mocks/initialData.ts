@@ -81,20 +81,12 @@ export const INITIAL_USER: UserProfile = {
   initials: 'П.',
 };
 
-export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'notif-1',
-    title: 'Срок задачи близко',
-    description: '«Реферат по истории» нужно сдать через 2 дня',
-    unread: true,
-    date: 'Сегодня',
-  },
-];
+export const INITIAL_NOTIFICATIONS: NotificationItem[] = [];
 
 export const INITIAL_NOTIFICATION_SETTINGS: NotificationSettings = {
   emailNotifications: false,
   pushNotifications: true,
-  deadlineReminders: false,
+  deadlineReminders: true,
   boardChanges: false,
 };
 

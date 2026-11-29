@@ -32,7 +32,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth }) => {
 
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const twoDaysMs = 2 * 24 * 60 * 60 * 1000;
+    const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
     const items: NotificationItem[] = [];
 
     for (const task of tasks) {
@@ -54,7 +54,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth }) => {
       const deadlineStart = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime();
       const diff = deadlineStart - todayStart;
 
-      if (diff >= 0 && diff <= twoDaysMs) {
+      if (diff >= 0 && diff <= threeDaysMs) {
         const id = `deadline-soon-${task.id}`;
         items.push({
           id,
