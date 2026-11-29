@@ -123,11 +123,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       setErrorMessage('Логин должен содержать от 3 до 50 символов');
       return;
     }
-    if (/\s/.test(cleanLogin)) {
-      setErrorField('login');
-      setErrorMessage('Логин не должен содержать пробелы');
-      return;
-    }
 
     const emailError = validateEmailField(email);
     if (emailError) {
