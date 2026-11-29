@@ -8,6 +8,7 @@ export type TaskBoardFilter = 'all' | Priority | 'overdue';
 interface TaskContextType {
   tasks: Task[];
   filteredTasks: Task[];
+  isLoading: boolean;
   activeProjectId: string;
   setActiveProjectId: (id: string) => void;
   searchQuery: string;
@@ -28,13 +29,18 @@ const TaskContext = createContext<TaskContextType | undefined>(undefined);
 
 export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [activeProjectId, setActiveProjectId] = useState<string>('study');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [priorityFilter, setPriorityFilter] = useState<TaskBoardFilter>('all');
 
   const refreshTasks = async () => {
-    const list = await tasksApi.getTasks();
-    setTasks(list);
+    try {
+      const list = await tasksApi.getTasks();
+      setTasks(list);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -102,6 +108,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         tasks,
         filteredTasks,
+        isLoading,
         activeProjectId,
         setActiveProjectId,
         searchQuery,

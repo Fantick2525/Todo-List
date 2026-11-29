@@ -22,7 +22,7 @@ export const BoardPage: React.FC<BoardPageProps> = ({
   isNewProjectModalOpen,
   setIsNewProjectModalOpen,
 }) => {
-  const { filteredTasks, priorityFilter, setPriorityFilter } = useTasks();
+  const { filteredTasks, isLoading, priorityFilter, setPriorityFilter } = useTasks();
   const { activeProject } = useProjects();
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false);
 
@@ -83,6 +83,7 @@ export const BoardPage: React.FC<BoardPageProps> = ({
           title="Активные"
           tasks={activeTasks}
           dotColor="bg-[#2563eb]"
+          isLoading={isLoading}
         />
 
         <KanbanColumn
@@ -90,6 +91,7 @@ export const BoardPage: React.FC<BoardPageProps> = ({
           title="Выполнены"
           tasks={completedTasks}
           dotColor="bg-[#22c55e]"
+          isLoading={isLoading}
         />
 
         <KanbanColumn
@@ -97,6 +99,7 @@ export const BoardPage: React.FC<BoardPageProps> = ({
           title="Удалены"
           tasks={deletedTasks}
           dotColor="bg-[#9ca3af]"
+          isLoading={isLoading}
         />
       </div>
 
