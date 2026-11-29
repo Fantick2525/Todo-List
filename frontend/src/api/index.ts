@@ -324,10 +324,22 @@ export const tasksApi = {
     setLocal(STORAGE_KEYS.TASKS, updated);
   },
 
-  // Восстановление удаленной задачи (перевод из 'deleted' в 'active')
-  // TODO: подключить к API бэкенда (PUT /api/tasks/{id}/restore)
+  // Восстановление удаленной задачи (перевод из 'deleted' в 'active'): PATCH /api/tasks/{id}/restore
   restoreTask: async (taskId: string | number): Promise<Task> => {
-    return tasksApi.updateTask(taskId, { status: 'active' });
+    try {
+      await apiClient.patch(`/api/tasks/${taskId}/restore`);
+    } catch (err) {
+      console.warn('Сервер недоступен, восстановление задачи локально:', err);
+    }
+
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const updated = current.map((t) =>
+      t.id === taskId ? { ...t, status: 'active' as const } : t
+    );
+    setLocal(STORAGE_KEYS.TASKS, updated);
+    const result = updated.find((t) => t.id === taskId);
+    if (!result) throw new Error('Task not found');
+    return result;
   },
 
   // Добавление подзадачи
