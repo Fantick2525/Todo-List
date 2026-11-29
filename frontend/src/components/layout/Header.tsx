@@ -1,24 +1,86 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Bell, ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTasks } from '../../context/TaskContext';
 import { NotificationDropdown } from '../notifications/NotificationDropdown';
 import { ProfileDropdown } from '../profile/ProfileDropdown';
-import { INITIAL_NOTIFICATIONS } from '../../mocks/initialData';
+import { notificationsApi } from '../../api';
+import { NotificationItem } from '../../types';
+import { formatShortTaskDate, isTaskOverdue, parseTaskDate } from '../../utils/date';
 
 interface HeaderProps {
   onNavigate: (page: 'board' | 'profile' | 'reports') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
-  const { user } = useAuth();
-  const { searchQuery, setSearchQuery } = useTasks();
+  const { user, notificationSettings } = useAuth();
+  const { tasks, searchQuery, setSearchQuery } = useTasks();
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [notifications] = useState(INITIAL_NOTIFICATIONS);
+  const [storedNotifications, setStoredNotifications] = useState<NotificationItem[]>([]);
+  const [readDeadlineIds, setReadDeadlineIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    notificationsApi.getNotifications().then(setStoredNotifications);
+  }, []);
+
+  // Автогенерация уведомлений по дедлайнам активных задач с учетом настройки deadlineReminders
+  const deadlineNotifications = useMemo<NotificationItem[]>(() => {
+    if (!notificationSettings.deadlineReminders) return [];
+
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const twoDaysMs = 2 * 24 * 60 * 60 * 1000;
+    const items: NotificationItem[] = [];
+
+    for (const task of tasks) {
+      if (task.status === 'completed' || task.status === 'deleted') continue;
+
+      if (isTaskOverdue(task.deadline, task.status)) {
+        const id = `deadline-overdue-${task.id}`;
+        items.push({
+          id,
+          title: 'Задача просрочена',
+          description: `«${task.name}» — срок выполнения (${formatShortTaskDate(task.deadline)}) уже прошёл`,
+          unread: !readDeadlineIds.includes(id),
+        });
+        continue;
+      }
+
+      const parsed = parseTaskDate(task.deadline);
+      if (!parsed) continue;
+      const deadlineStart = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime();
+      const diff = deadlineStart - todayStart;
+
+      if (diff >= 0 && diff <= twoDaysMs) {
+        const id = `deadline-soon-${task.id}`;
+        items.push({
+          id,
+          title: 'Срок задачи близко',
+          description: `«${task.name}» нужно выполнить до ${formatShortTaskDate(task.deadline)}`,
+          unread: !readDeadlineIds.includes(id),
+        });
+      }
+    }
+
+    return items;
+  }, [tasks, notificationSettings.deadlineReminders, readDeadlineIds]);
+
+  const notifications = useMemo(
+    () => [...deadlineNotifications, ...storedNotifications],
+    [deadlineNotifications, storedNotifications]
+  );
 
   const hasUnread = notifications.some((n) => n.unread);
+
+  const handleMarkAllRead = async () => {
+    const updated = await notificationsApi.markAllAsRead();
+    setStoredNotifications(updated);
+    setReadDeadlineIds((prev) => [
+      ...new Set([...prev, ...deadlineNotifications.map((n) => n.id)]),
+    ]);
+  };
 
   return (
     <header className="h-18 bg-white border-b border-gray-100 px-6 sm:px-8 flex items-center justify-between sticky top-0 z-30 shadow-xs">
@@ -68,6 +130,8 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
             isOpen={isNotifOpen}
             onClose={() => setIsNotifOpen(false)}
             notifications={notifications}
+            hasUnread={hasUnread}
+            onMarkAllRead={handleMarkAllRead}
           />
         </div>
 
