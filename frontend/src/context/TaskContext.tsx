@@ -34,7 +34,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { notificationSettings, token } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [activeProjectId, setActiveProjectId] = useState<string>('study');
+  const [activeProjectId, setActiveProjectId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [priorityFilter, setPriorityFilter] = useState<TaskBoardFilter>('all');
 
@@ -143,7 +143,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Фильтрация по текущему проекту, поисковому запросу и приоритету/просрочке
   const filteredTasks = tasks.filter((t) => {
-    const matchesProject = !t.project_id || t.project_id === activeProjectId;
+    const matchesProject = !activeProjectId || !t.project_id || t.project_id === activeProjectId;
     const matchesSearch =
       !searchQuery.trim() ||
       t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||

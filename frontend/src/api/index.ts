@@ -1,8 +1,6 @@
 import axios, { AxiosError } from 'axios';
 import { Task, UserProfile, NotificationSettings, Project, ReportData } from '../types';
 import {
-  INITIAL_TASKS,
-  INITIAL_PROJECTS,
   INITIAL_USER,
   INITIAL_NOTIFICATION_SETTINGS,
   INITIAL_NOTIFICATIONS,
@@ -254,7 +252,7 @@ export const tasksApi = {
       setLocal(STORAGE_KEYS.TASKS, serverTasks);
       return serverTasks;
     } catch {
-      return getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+      return getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     }
   },
 
@@ -272,7 +270,7 @@ export const tasksApi = {
       });
       createdTask = {
         ...res.data,
-        project_id: taskData.project_id || 'study',
+        project_id: taskData.project_id || '',
         subtasks: taskData.subtasks || [],
       };
     } catch (err) {
@@ -285,7 +283,7 @@ export const tasksApi = {
     }
 
     // Сохраняем в локальное состояние
-    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const updated = [createdTask, ...current];
     setLocal(STORAGE_KEYS.TASKS, updated);
     return createdTask;
@@ -299,7 +297,7 @@ export const tasksApi = {
       console.warn('Сервер недоступен, удаление задачи локально:', err);
     }
 
-    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const updated = current.map((t) => (t.id === taskId ? { ...t, status: 'deleted' as const } : t));
     setLocal(STORAGE_KEYS.TASKS, updated);
   },
@@ -321,7 +319,7 @@ export const tasksApi = {
       console.warn('Сервер недоступен, обновление задачи локально:', err);
     }
 
-    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const updated = current.map((t) => (t.id === taskId ? { ...t, ...updates } : t));
     setLocal(STORAGE_KEYS.TASKS, updated);
     const result = updated.find((t) => t.id === taskId);
@@ -337,7 +335,7 @@ export const tasksApi = {
       console.warn('Сервер недоступен, завершение задачи локально:', err);
     }
 
-    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const updated = current.map((t) =>
       t.id === taskId ? { ...t, status: 'completed' as const } : t
     );
@@ -352,7 +350,7 @@ export const tasksApi = {
       console.warn('Сервер недоступен, восстановление задачи локально:', err);
     }
 
-    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const updated = current.map((t) =>
       t.id === taskId ? { ...t, status: 'active' as const } : t
     );
@@ -365,7 +363,7 @@ export const tasksApi = {
   // Добавление подзадачи
   // TODO: подключить к API бэкенда (POST /api/tasks/{id}/subtasks)
   addSubtask: async (taskId: string | number, title: string): Promise<Task> => {
-    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const task = current.find((t) => t.id === taskId);
     if (!task) throw new Error('Task not found');
 
@@ -381,7 +379,7 @@ export const tasksApi = {
   // Переключение состояния подзадачи
   // TODO: подключить к API бэкенда (PATCH /api/tasks/{taskId}/subtasks/{subId})
   toggleSubtask: async (taskId: string | number, subtaskId: string): Promise<Task> => {
-    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const task = current.find((t) => t.id === taskId);
     if (!task) throw new Error('Task not found');
 
@@ -398,11 +396,11 @@ export const tasksApi = {
 // ----------------------------------------------------
 export const projectsApi = {
   getProjects: async (): Promise<Project[]> => {
-    return getLocal<Project[]>(STORAGE_KEYS.PROJECTS, INITIAL_PROJECTS);
+    return getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
   },
 
   createProject: async (name: string): Promise<Project> => {
-    const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, INITIAL_PROJECTS);
+    const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
     const newProj: Project = {
       id: 'proj_' + Date.now(),
       name,
@@ -413,7 +411,7 @@ export const projectsApi = {
   },
 
   deleteProject: async (id: string): Promise<void> => {
-    const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, INITIAL_PROJECTS);
+    const current = getLocal<Project[]>(STORAGE_KEYS.PROJECTS, []);
     const updated = current.filter((p) => p.id !== id);
     setLocal(STORAGE_KEYS.PROJECTS, updated);
   },
@@ -548,7 +546,7 @@ const buildDailyStats = (tasks: Task[], start?: string, end?: string) => {
 // ----------------------------------------------------
 export const reportsApi = {
   getReports: async (start?: string, end?: string): Promise<ReportData> => {
-    const localTasks = getLocal<Task[]>(STORAGE_KEYS.TASKS, INITIAL_TASKS);
+    const localTasks = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
 
     try {
       const res = await apiClient.get<BackendReportResponse>('/api/reports', {

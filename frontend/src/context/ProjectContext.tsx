@@ -23,6 +23,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setProjects(list);
     if (list.length > 0 && !list.some((p) => p.id === activeProjectId)) {
       setActiveProjectId(list[0].id);
+    } else if (list.length === 0) {
+      setActiveProjectId('');
     }
   };
 
@@ -31,12 +33,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       loadProjects();
     } else {
       setProjects([]);
+      setActiveProjectId('');
     }
   }, [token]);
 
   const createProject = async (name: string) => {
     const created = await projectsApi.createProject(name);
     await loadProjects();
+    setActiveProjectId(created.id);
     return created;
   };
 
@@ -44,8 +48,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await projectsApi.deleteProject(id);
     const list = await projectsApi.getProjects();
     setProjects(list);
-    if (activeProjectId === id && list.length > 0) {
-      setActiveProjectId(list[0].id);
+    if (activeProjectId === id) {
+      setActiveProjectId(list.length > 0 ? list[0].id : '');
     }
   };
 

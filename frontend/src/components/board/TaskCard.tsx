@@ -65,7 +65,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
     return 'border-l-[#3b82f6]';
   };
 
-  const currentProjectName = projects.find((p) => p.id === task.project_id)?.name || 'Учёба';
+  const currentProjectName = projects.find((p) => p.id === task.project_id)?.name || 'Без папки';
 
   const handleAddSubtask = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Folder, BarChart2, Trash2 } from 'lucide-react';
+import { Folder, FolderPlus, BarChart2, Trash2 } from 'lucide-react';
 import { useProjects } from '../../context/ProjectContext';
 import { useTasks } from '../../context/TaskContext';
 
@@ -26,28 +26,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </h2>
 
         <div className="flex flex-col gap-1.5">
-          {projects.map((project) => {
-            const isActive = currentPage === 'board' && activeProjectId === project.id;
-            return (
-              <div
-                key={project.id}
-                className={`group w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                  isActive
-                    ? 'bg-[#cfe0fc] text-[#1d4ed8]'
-                    : 'text-gray-700 hover:bg-gray-100/70'
-                }`}
-              >
-                <button
-                  onClick={() => {
-                    setActiveProjectId(project.id);
-                    onNavigate('board');
-                  }}
-                  className="flex items-center gap-3 flex-1 min-w-0 text-left"
+          {projects.length === 0 ? (
+            <button
+              type="button"
+              onClick={onOpenNewProjectModal}
+              className="w-full flex flex-col items-center justify-center gap-2 px-4 py-5 rounded-xl border border-dashed border-gray-300 bg-gray-50/70 text-center hover:border-[#1d5bd8] hover:bg-blue-50/40 transition-all"
+            >
+              <FolderPlus className="w-7 h-7 text-[#1d5bd8]" />
+              <span className="text-xs font-semibold text-gray-700">Папок пока нет</span>
+              <span className="text-[11px] text-gray-500">Хотите создать первую папку?</span>
+            </button>
+          ) : (
+            projects.map((project) => {
+              const isActive = currentPage === 'board' && activeProjectId === project.id;
+              return (
+                <div
+                  key={project.id}
+                  className={`group w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-[#cfe0fc] text-[#1d4ed8]'
+                      : 'text-gray-700 hover:bg-gray-100/70'
+                  }`}
                 >
-                  <Folder className="w-4 h-4 fill-[#f59e0b] text-[#f59e0b] shrink-0" />
-                  <span className="truncate">{project.name}</span>
-                </button>
-                {projects.length > 1 && (
+                  <button
+                    onClick={() => {
+                      setActiveProjectId(project.id);
+                      onNavigate('board');
+                    }}
+                    className="flex items-center gap-3 flex-1 min-w-0 text-left"
+                  >
+                    <Folder className="w-4 h-4 fill-[#f59e0b] text-[#f59e0b] shrink-0" />
+                    <span className="truncate">{project.name}</span>
+                  </button>
                   <button
                     type="button"
                     title="Удалить папку"
@@ -59,10 +69,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
-                )}
-              </div>
-            );
-          })}
+                </div>
+              );
+            })
+          )}
 
           {/* "+ Новый проект" Button with dashed border */}
           <button

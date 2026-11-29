@@ -25,14 +25,14 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({ isOpen, onClose }) =
   const [description, setDescription] = useState('');
   const [deadline, setDeadline] = useState('');
   const [priority, setPriority] = useState<Priority>('medium');
-  const [projectId, setProjectId] = useState(activeProjectId || 'study');
+  const [projectId, setProjectId] = useState(activeProjectId || '');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setProjectId(activeProjectId || 'study');
+      setProjectId(activeProjectId || projects[0]?.id || '');
     }
-  }, [isOpen, activeProjectId]);
+  }, [isOpen, activeProjectId, projects]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -160,6 +160,9 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({ isOpen, onClose }) =
                 onChange={(e) => setProjectId(e.target.value)}
                 className="w-full appearance-none px-4 py-3 pl-10 rounded-2xl border border-gray-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8] transition-all cursor-pointer pr-10"
               >
+                {projects.length === 0 && (
+                  <option value="">Без папки</option>
+                )}
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}

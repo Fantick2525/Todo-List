@@ -31,8 +31,8 @@ export const BoardPage: React.FC<BoardPageProps> = ({
   const completedTasks = filteredTasks.filter((t) => t.status === 'completed');
   const deletedTasks = filteredTasks.filter((t) => t.status === 'deleted');
 
-  const projectName = activeProject ? activeProject.name : 'Учёба';
-  const displayTitle = projectName === 'Учёба' ? 'Учёба - весенний семестр' : projectName;
+  const projectName = activeProject ? activeProject.name : 'Без папки';
+  const displayTitle = activeProject ? activeProject.name : 'Мои задачи';
 
   return (
     <div className="flex-1 p-6 md:p-8 overflow-y-auto">
