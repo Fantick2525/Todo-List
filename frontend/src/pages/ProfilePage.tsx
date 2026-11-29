@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { User, Bell } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../api';
@@ -38,6 +38,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack }) => {
   // Notification settings state
   const [settings, setSettings] = useState(notificationSettings);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  useEffect(() => {
+    setName(user.name);
+    setEmail(user.email);
+    setPhone(user.phone);
+    setAvatarPreview(user.avatar || '');
+  }, [user]);
+
+  useEffect(() => {
+    setSettings(notificationSettings);
+  }, [notificationSettings]);
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     setAvatarError(null);
