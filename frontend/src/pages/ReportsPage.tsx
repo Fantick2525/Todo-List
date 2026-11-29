@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { INITIAL_REPORT } from '../mocks/initialData';
+import { reportsApi } from '../api';
+import { ReportData } from '../types';
 
 interface ReportsPageProps {
   onBack: () => void;
@@ -18,13 +21,31 @@ const getDefaultPeriod = () => {
 
 export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
   const defaultPeriod = getDefaultPeriod();
-  const [report] = useState(INITIAL_REPORT);
+  const [report, setReport] = useState<ReportData>(INITIAL_REPORT);
   const [startDate, setStartDate] = useState(defaultPeriod.start);
   const [endDate, setEndDate] = useState(defaultPeriod.end);
   const [dateError, setDateError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
 
-  const handleGenerate = (e: React.FormEvent) => {
+  const loadReport = async (start: string, end: string) => {
+    setLoading(true);
+    setDateError(null);
+    try {
+      const data = await reportsApi.getReports(start, end);
+      setReport(data);
+    } catch {
+      setDateError('Не удалось загрузить отчет с сервера');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadReport(defaultPeriod.start, defaultPeriod.end);
+  }, []);
+
+  const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     setDateError(null);
 
@@ -37,8 +58,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
       return;
     }
 
-    // TODO: подключить к API бэкенда для фильтрации отчетов за выбранный период
-    console.log('Генерация отчета за период:', startDate, '—', endDate);
+    await loadReport(startDate, endDate);
   };
 
   return (
@@ -87,6 +107,22 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
           <div className="text-4xl sm:text-5xl font-extrabold text-gray-900">
             {report.progressPercent}%
           </div>
+        </div>
+      </div>
+
+      {/* Дополнительные показатели с сервера */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div className="bg-white rounded-xl px-5 py-3.5 border border-gray-200/80 flex items-center justify-between">
+          <span className="text-xs font-semibold text-gray-500">Активные</span>
+          <span className="text-lg font-bold text-[#1d5bd8]">{report.activeTasks ?? 0}</span>
+        </div>
+        <div className="bg-white rounded-xl px-5 py-3.5 border border-gray-200/80 flex items-center justify-between">
+          <span className="text-xs font-semibold text-gray-500">Просроченные</span>
+          <span className="text-lg font-bold text-[#ef4444]">{report.overdueTasks ?? 0}</span>
+        </div>
+        <div className="bg-white rounded-xl px-5 py-3.5 border border-gray-200/80 flex items-center justify-between">
+          <span className="text-xs font-semibold text-gray-500">Высокий приоритет</span>
+          <span className="text-lg font-bold text-[#ea580c]">{report.highPriority ?? 0}</span>
         </div>
       </div>
 
@@ -190,9 +226,11 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBack }) => {
 
           <button
             type="submit"
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#1d5bd8] text-white text-sm font-bold shadow-sm hover:bg-[#1a50c0] transition-colors focus:outline-none shrink-0"
+            disabled={loading}
+            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#1d5bd8] text-white text-sm font-bold shadow-sm hover:bg-[#1a50c0] transition-colors focus:outline-none shrink-0 disabled:opacity-60 inline-flex items-center justify-center gap-2"
           >
-            Сгенерировать отчет
+            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{loading ? 'Загрузка...' : 'Сгенерировать отчет'}</span>
           </button>
         </form>
 
