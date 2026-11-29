@@ -87,6 +87,27 @@ html.dark .border-\[\#bfdbfe\]\/60 {
   border-color: #334155 !important;
 }
 
+/* Сохраняем цветные акценты карточек (приоритет, выполнено, удалено, просрочка) в тёмной теме */
+html.dark .border-l-\[\#ef4444\] {
+  border-left-color: #ef4444 !important;
+}
+html.dark .border-l-\[\#f97316\] {
+  border-left-color: #f97316 !important;
+}
+html.dark .border-l-\[\#3b82f6\] {
+  border-left-color: #3b82f6 !important;
+}
+html.dark .border-l-\[\#22c55e\] {
+  border-left-color: #22c55e !important;
+}
+html.dark .border-l-\[\#94a3b8\] {
+  border-left-color: #94a3b8 !important;
+}
+html.dark .bg-red-50\/70 {
+  background-color: rgba(127, 29, 29, 0.35) !important;
+  border-color: rgba(239, 68, 68, 0.55) !important;
+}
+
 html.dark input,
 html.dark textarea,
 html.dark select {
