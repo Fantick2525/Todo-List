@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Task } from '../types';
+import { Priority, Task } from '../types';
 import { tasksApi } from '../api';
+import { isTaskOverdue } from '../utils/date';
+
+export type TaskBoardFilter = 'all' | Priority | 'overdue';
 
 interface TaskContextType {
   tasks: Task[];
@@ -9,6 +12,8 @@ interface TaskContextType {
   setActiveProjectId: (id: string) => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
+  priorityFilter: TaskBoardFilter;
+  setPriorityFilter: (filter: TaskBoardFilter) => void;
   createTask: (data: Omit<Task, 'id' | 'date_created'>) => Promise<Task>;
   updateTask: (id: string | number, updates: Partial<Task>) => Promise<Task>;
   deleteTask: (id: string | number) => Promise<void>;
@@ -25,6 +30,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string>('study');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [priorityFilter, setPriorityFilter] = useState<TaskBoardFilter>('all');
 
   const refreshTasks = async () => {
     const list = await tasksApi.getTasks();
@@ -75,14 +81,20 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return updated;
   };
 
-  // Фильтрация по текущему проекту и поисковому запросу
+  // Фильтрация по текущему проекту, поисковому запросу и приоритету/просрочке
   const filteredTasks = tasks.filter((t) => {
     const matchesProject = !t.project_id || t.project_id === activeProjectId;
     const matchesSearch =
       !searchQuery.trim() ||
       t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesProject && matchesSearch;
+    const matchesFilter =
+      priorityFilter === 'all'
+        ? true
+        : priorityFilter === 'overdue'
+        ? isTaskOverdue(t.deadline, t.status)
+        : t.priority === priorityFilter;
+    return matchesProject && matchesSearch && matchesFilter;
   });
 
   return (
@@ -94,6 +106,8 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setActiveProjectId,
         searchQuery,
         setSearchQuery,
+        priorityFilter,
+        setPriorityFilter,
         createTask,
         updateTask,
         deleteTask,

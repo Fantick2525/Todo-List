@@ -1,9 +1,17 @@
 import React, { useState } from 'react';
-import { useTasks } from '../context/TaskContext';
+import { TaskBoardFilter, useTasks } from '../context/TaskContext';
 import { useProjects } from '../context/ProjectContext';
 import { KanbanColumn } from '../components/board/KanbanColumn';
 import { NewTaskModal } from '../components/board/NewTaskModal';
 import { NewProjectModal } from '../components/board/NewProjectModal';
+
+const BOARD_FILTERS: { id: TaskBoardFilter; label: string }[] = [
+  { id: 'all', label: 'Все' },
+  { id: 'high', label: '🔴 Высокий' },
+  { id: 'medium', label: '🟠 Средний' },
+  { id: 'low', label: '🔵 Низкий' },
+  { id: 'overdue', label: 'Просроченные' },
+];
 
 interface BoardPageProps {
   isNewProjectModalOpen: boolean;
@@ -14,7 +22,7 @@ export const BoardPage: React.FC<BoardPageProps> = ({
   isNewProjectModalOpen,
   setIsNewProjectModalOpen,
 }) => {
-  const { filteredTasks } = useTasks();
+  const { filteredTasks, priorityFilter, setPriorityFilter } = useTasks();
   const { activeProject } = useProjects();
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false);
 
@@ -45,6 +53,27 @@ export const BoardPage: React.FC<BoardPageProps> = ({
         >
           + Новая задача
         </button>
+      </div>
+
+      {/* Быстрая фильтрация по приоритету и просрочке */}
+      <div className="flex flex-wrap items-center gap-2 mb-6">
+        {BOARD_FILTERS.map((filter) => {
+          const isActive = priorityFilter === filter.id;
+          return (
+            <button
+              key={filter.id}
+              type="button"
+              onClick={() => setPriorityFilter(filter.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+                isActive
+                  ? 'bg-[#1d5bd8] text-white border-[#1d5bd8] shadow-sm'
+                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              {filter.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* 3 Kanban Columns */}
