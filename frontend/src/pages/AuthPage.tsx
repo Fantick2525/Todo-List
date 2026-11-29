@@ -87,31 +87,27 @@ export const AuthPage: React.FC = () => {
     }
   };
 
-  const handleResetPassword = async (e: React.FormEvent) => {
+  // Шаг 1 восстановления: отправка письма со ссылкой сброса на почту
+  const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     clearErrors();
 
-    if (password.length < 8) {
-      setErrorField('password');
-      setErrorMessage('Пароль должен содержать минимум 8 символов');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setErrorField('password');
-      setErrorMessage('Пароль введен неправильно');
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setErrorField('email');
+      setErrorMessage('Введите корректную почту');
       return;
     }
 
     setLoading(true);
     try {
-      await authApi.resetPassword(email, password);
-      setSuccessMessage('Пароль успешно изменен! Выполняется вход...');
-      setTimeout(() => {
-        setMode('login');
-      }, 1500);
+      const res = await authApi.forgotPassword(cleanEmail);
+      setSuccessMessage(
+        res?.message || 'Если указанная почта зарегистрирована, письмо с инструкцией отправлено'
+      );
     } catch (err: unknown) {
-      setErrorMessage((err as Error).message || 'Ошибка смены пароля');
+      setErrorField('email');
+      setErrorMessage((err as Error).message || 'Не удалось отправить запрос на восстановление');
     } finally {
       setLoading(false);
     }
@@ -336,9 +332,16 @@ export const AuthPage: React.FC = () => {
           </form>
         )}
 
-        {/* --- СМЕНА ПАРОЛЯ --- */}
+        {/* --- ЗАПРОС ВОССТАНОВЛЕНИЯ ПАРОЛЯ (ШАГ 1) --- */}
         {mode === 'forgot_password' && (
-          <form onSubmit={handleResetPassword} className="space-y-4">
+          <form onSubmit={handleForgotPassword} className="space-y-4">
+            <div className="text-center mb-2">
+              <h2 className="text-lg font-bold text-gray-900">Восстановление пароля</h2>
+              <p className="text-xs text-gray-500 mt-1">
+                Укажите почту, и мы отправим ссылку для установки нового пароля
+              </p>
+            </div>
+
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-1.5">
                 Почта
@@ -351,47 +354,9 @@ export const AuthPage: React.FC = () => {
                   setEmail(e.target.value);
                   clearErrors();
                 }}
-                placeholder="You@student.ru"
-                className="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm transition-all focus:outline-none focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-1.5">
-                Новый пароль
-              </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  clearErrors();
-                }}
-                placeholder="Минимум 8 символов"
+                placeholder="you@student.ru"
                 className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'password' || errorField === 'all'
-                    ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
-                    : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
-                }`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-1.5">
-                Повторите пароль
-              </label>
-              <input
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  clearErrors();
-                }}
-                placeholder="Минимум 8 символов"
-                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'password' || errorField === 'all'
+                  errorField === 'email' || errorField === 'all'
                     ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
                     : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
                 }`}
@@ -405,7 +370,7 @@ export const AuthPage: React.FC = () => {
             )}
 
             {successMessage && (
-              <div className="text-center text-xs font-bold text-[#16a34a] animate-in fade-in pt-1">
+              <div className="rounded-xl bg-green-50 border border-green-200 px-3 py-2.5 text-center text-xs font-semibold text-[#16a34a] animate-in fade-in">
                 {successMessage}
               </div>
             )}
@@ -415,7 +380,7 @@ export const AuthPage: React.FC = () => {
               disabled={loading}
               className="w-full mt-2 py-3.5 rounded-xl bg-[#1d5bd8] text-white font-bold text-base shadow-md hover:bg-[#1a50c0] active:scale-[0.99] transition-all focus:outline-none disabled:opacity-50"
             >
-              {loading ? 'Сохранение...' : 'Сменить пароль'}
+              {loading ? 'Отправка...' : 'Отправить письмо'}
             </button>
 
             <div className="text-center pt-2">
