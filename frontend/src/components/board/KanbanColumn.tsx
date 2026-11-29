@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Task, TaskStatus } from '../../types';
 import { TaskCard } from './TaskCard';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useTasks } from '../../context/TaskContext';
 
 interface KanbanColumnProps {
@@ -23,6 +24,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   const [isQuickAdding, setIsQuickAdding] = useState(false);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickLoading, setQuickLoading] = useState(false);
+  const [pendingDeleteTask, setPendingDeleteTask] = useState<Task | null>(null);
+  const [isConfirmEmptyTrashOpen, setIsConfirmEmptyTrashOpen] = useState(false);
 
   const handleQuickAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +73,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
     if (status === 'completed') {
       await completeTask(draggedTask.id);
     } else if (status === 'deleted') {
-      await deleteTask(draggedTask.id);
+      setPendingDeleteTask(draggedTask);
     } else if (status === 'active') {
       if (draggedTask.status === 'deleted') {
         await restoreTask(draggedTask.id);
@@ -102,7 +105,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
         {status === 'deleted' && tasks.length > 0 && (
           <button
             type="button"
-            onClick={() => emptyTrash()}
+            onClick={() => setIsConfirmEmptyTrashOpen(true)}
             className="text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 py-1 rounded-lg transition-colors"
           >
             Очистить корзину
@@ -172,6 +175,30 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
           )
         )}
       </div>
+
+      {/* Подтверждение переноса в корзину (Drag & Drop) */}
+      <ConfirmDeleteModal
+        isOpen={!!pendingDeleteTask}
+        taskName={pendingDeleteTask?.name || ''}
+        onConfirm={async () => {
+          if (pendingDeleteTask) {
+            await deleteTask(pendingDeleteTask.id);
+          }
+        }}
+        onClose={() => setPendingDeleteTask(null)}
+      />
+
+      {/* Подтверждение очистки корзины */}
+      <ConfirmDeleteModal
+        isOpen={isConfirmEmptyTrashOpen}
+        title="Очистить корзину?"
+        description={`Все удалённые задачи (${tasks.length} шт.) будут удалены безвозвратно. Вы уверены?`}
+        confirmLabel="Очистить"
+        onConfirm={async () => {
+          await emptyTrash();
+        }}
+        onClose={() => setIsConfirmEmptyTrashOpen(false)}
+      />
     </div>
   );
 };

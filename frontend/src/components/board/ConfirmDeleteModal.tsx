@@ -3,14 +3,20 @@ import { AlertTriangle } from 'lucide-react';
 
 interface ConfirmDeleteModalProps {
   isOpen: boolean;
-  taskName: string;
+  taskName?: string;
+  title?: string;
+  description?: string;
+  confirmLabel?: string;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }
 
 export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
   isOpen,
-  taskName,
+  taskName = '',
+  title = 'Удалить задачу?',
+  description,
+  confirmLabel = 'Удалить',
   onConfirm,
   onClose,
 }) => {
@@ -55,11 +61,17 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
           <div className="w-10 h-10 rounded-full bg-red-100 text-[#ef4444] flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
-          <h2 className="text-xl font-bold text-gray-900">Удалить задачу?</h2>
+          <h2 className="text-xl font-bold text-gray-900">{title}</h2>
         </div>
 
         <p className="text-sm text-gray-600 leading-relaxed mb-6">
-          Задача <span className="font-semibold text-gray-900">«{taskName}»</span> будет перемещена в колонку «Удалены». Вы сможете восстановить её позже.
+          {description ? (
+            description
+          ) : (
+            <>
+              Задача <span className="font-semibold text-gray-900">«{taskName}»</span> будет перемещена в колонку «Удалены». Вы сможете восстановить её позже.
+            </>
+          )}
         </p>
 
         <div className="flex items-center justify-end gap-3">
@@ -77,7 +89,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
             onClick={handleConfirm}
             className="px-6 py-2.5 rounded-full bg-[#ef4444] text-white text-sm font-semibold hover:bg-red-600 transition-colors focus:outline-none disabled:opacity-50"
           >
-            {loading ? 'Удаление...' : 'Удалить'}
+            {loading ? 'Удаление...' : confirmLabel}
           </button>
         </div>
       </div>
