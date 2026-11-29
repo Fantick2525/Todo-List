@@ -1,12 +1,36 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../api';
 
-type AuthMode = 'login' | 'register' | 'forgot_password';
+type AuthMode = 'login' | 'register' | 'forgot_password' | 'reset_password';
 
-export const AuthPage: React.FC = () => {
-  const [mode, setMode] = useState<AuthMode>('login');
-  const { login, register } = useAuth();
+interface AuthPageProps {
+  onResetRouteExit?: () => void;
+}
+
+const getResetTokenFromUrl = (): string => {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('token')?.trim() || '';
+};
+
+export const AuthPage: React.FC<AuthPageProps> = ({ onResetRouteExit }) => {
+  const initialToken = getResetTokenFromUrl();
+  const isResetPath = window.location.pathname === '/reset-password';
+
+  const [resetToken, setResetToken] = useState(initialToken);
+  const [mode, setMode] = useState<AuthMode>(() =>
+    isResetPath || initialToken ? 'reset_password' : 'login'
+  );
+  const { login, register, logout } = useAuth();
+  const redirectTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   // Состояния полей формы
   const [loginInput, setLoginInput] = useState('');
@@ -113,6 +137,64 @@ export const AuthPage: React.FC = () => {
     }
   };
 
+  // Выход из режима сброса пароля с очисткой токена из URL
+  const exitResetPasswordMode = (nextMode: 'login' | 'forgot_password' = 'login') => {
+    if (redirectTimerRef.current !== null) {
+      window.clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = null;
+    }
+    if (window.location.pathname === '/reset-password' || window.location.search.includes('token=')) {
+      window.history.replaceState({}, '', '/');
+    }
+    setResetToken('');
+    setPassword('');
+    setConfirmPassword('');
+    setMode(nextMode);
+    clearErrors();
+    logout();
+    onResetRouteExit?.();
+  };
+
+  // Шаг 2 восстановления: установка нового пароля по токену из ссылки
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearErrors();
+
+    if (!resetToken) {
+      setErrorField('all');
+      setErrorMessage('В ссылке отсутствует токен для сброса пароля');
+      return;
+    }
+
+    if (password.length < 8) {
+      setErrorField('password');
+      setErrorMessage('Пароль должен содержать минимум 8 символов');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorField('password');
+      setErrorMessage('Пароли не совпадают');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await authApi.resetPassword(resetToken, password);
+      setPassword('');
+      setConfirmPassword('');
+      setSuccessMessage(`${res?.message || 'Пароль успешно изменен'}. Перенаправление на вход...`);
+      redirectTimerRef.current = window.setTimeout(() => {
+        exitResetPasswordMode();
+      }, 1500);
+    } catch (err: unknown) {
+      setErrorField('all');
+      setErrorMessage((err as Error).message || 'Ошибка при смене пароля');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-[#edf2f9]">
       <div className="w-full max-w-[420px] bg-white rounded-3xl p-8 sm:p-10 shadow-xl border border-gray-100 animate-in fade-in zoom-in-95 duration-200">
@@ -122,7 +204,7 @@ export const AuthPage: React.FC = () => {
         </h1>
 
         {/* Toggle Pill (Вход / Регистрация) */}
-        {mode !== 'forgot_password' && (
+        {mode !== 'forgot_password' && mode !== 'reset_password' && (
           <div className="bg-[#e9ecef] p-1.5 rounded-2xl flex items-center mb-8">
             <button
               type="button"
@@ -390,6 +472,107 @@ export const AuthPage: React.FC = () => {
                   setMode('login');
                   clearErrors();
                 }}
+                className="text-xs font-semibold text-gray-500 hover:text-gray-800"
+              >
+                Вернуться к входу
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* --- УСТАНОВКА НОВОГО ПАРОЛЯ ПО ТОКЕНУ (ШАГ 2) --- */}
+        {mode === 'reset_password' && (
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <div className="text-center mb-2">
+              <h2 className="text-lg font-bold text-gray-900">Новый пароль</h2>
+              <p className="text-xs text-gray-500 mt-1">
+                Придумайте новый пароль для входа в аккаунт
+              </p>
+            </div>
+
+            {!resetToken ? (
+              <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-3 text-center text-xs font-semibold text-[#ef4444]">
+                Ссылка недействительна или не содержит токен сброса. Запросите восстановление повторно.
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-sm font-bold text-gray-900 mb-1.5">
+                    Новый пароль
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      clearErrors();
+                    }}
+                    placeholder="Минимум 8 символов"
+                    className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
+                      errorField === 'password' || errorField === 'all'
+                        ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
+                        : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-gray-900 mb-1.5">
+                    Повторите пароль
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      clearErrors();
+                    }}
+                    placeholder="Минимум 8 символов"
+                    className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
+                      errorField === 'password' || errorField === 'all'
+                        ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
+                        : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
+                    }`}
+                  />
+                </div>
+
+                {errorMessage && (
+                  <div className="text-center text-xs font-bold text-[#ef4444] animate-in fade-in pt-1">
+                    {errorMessage}
+                  </div>
+                )}
+
+                {successMessage && (
+                  <div className="rounded-xl bg-green-50 border border-green-200 px-3 py-2.5 text-center text-xs font-semibold text-[#16a34a] animate-in fade-in">
+                    {successMessage}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full mt-2 py-3.5 rounded-xl bg-[#1d5bd8] text-white font-bold text-base shadow-md hover:bg-[#1a50c0] active:scale-[0.99] transition-all focus:outline-none disabled:opacity-50"
+                >
+                  {loading ? 'Сохранение...' : 'Сохранить новый пароль'}
+                </button>
+              </>
+            )}
+
+            <div className="flex items-center justify-center gap-4 pt-2">
+              {!resetToken && (
+                <button
+                  type="button"
+                  onClick={() => exitResetPasswordMode('forgot_password')}
+                  className="text-xs font-semibold text-[#1d5bd8] hover:underline"
+                >
+                  Запросить письмо заново
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => exitResetPasswordMode('login')}
                 className="text-xs font-semibold text-gray-500 hover:text-gray-800"
               >
                 Вернуться к входу

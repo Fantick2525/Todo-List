@@ -15,6 +15,13 @@ function MainLayout() {
   const { isAuthenticated, isAuthChecking } = useAuth();
   const [currentPage, setCurrentPage] = useState<AppPage>('board');
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
+  const [isResetPasswordRoute, setIsResetPasswordRoute] = useState(
+    () => window.location.pathname === '/reset-password'
+  );
+
+  if (isResetPasswordRoute) {
+    return <AuthPage onResetRouteExit={() => setIsResetPasswordRoute(false)} />;
+  }
 
   if (isAuthChecking) {
     return (
