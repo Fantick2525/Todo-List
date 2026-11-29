@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { TaskProvider } from './context/TaskContext';
 import { ProjectProvider } from './context/ProjectContext';
 import { ToastProvider } from './context/ToastContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { Footer } from './components/layout/Footer';
@@ -110,15 +111,17 @@ function MainLayout() {
 
 export function App() {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <TaskProvider>
-          <ProjectProvider>
-            <MainLayout />
-          </ProjectProvider>
-        </TaskProvider>
-      </AuthProvider>
-    </ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <TaskProvider>
+            <ProjectProvider>
+              <MainLayout />
+            </ProjectProvider>
+          </TaskProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }
 

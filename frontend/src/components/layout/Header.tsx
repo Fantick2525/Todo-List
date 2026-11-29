@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Bell, ChevronDown, ChevronUp, X, Menu } from 'lucide-react';
+import { Search, Bell, ChevronDown, ChevronUp, X, Menu, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTasks } from '../../context/TaskContext';
+import { useTheme } from '../../context/ThemeContext';
 import { NotificationDropdown } from '../notifications/NotificationDropdown';
 import { ProfileDropdown } from '../profile/ProfileDropdown';
 import { notificationsApi } from '../../api';
@@ -17,6 +18,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth, onToggleSidebar }) => {
   const { isAuthenticated, user, notificationSettings } = useAuth();
   const { tasks, searchQuery, setSearchQuery } = useTasks();
+  const { theme, toggleTheme } = useTheme();
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -150,6 +152,21 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth, onToggle
         </div>
       ) : (
         <div className="flex items-center gap-4 relative">
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+            aria-label="Переключить тему"
+            className="p-2 rounded-full hover:bg-gray-100 text-gray-600 transition-colors focus:outline-none"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-5 h-5 text-amber-400" />
+            ) : (
+              <Moon className="w-5 h-5 text-gray-600" />
+            )}
+          </button>
+
           {/* Notifications Icon */}
           <div className="relative">
             <button
