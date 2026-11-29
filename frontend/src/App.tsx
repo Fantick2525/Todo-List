@@ -39,10 +39,7 @@ function MainLayout() {
     );
   }
 
-  if (!isAuthenticated) {
-    if (!authScreenMode) {
-      return <HomePage onOpenAuth={(mode) => setAuthScreenMode(mode)} />;
-    }
+  if (!isAuthenticated && authScreenMode) {
     return (
       <AuthPage
         initialMode={authScreenMode}
@@ -52,13 +49,16 @@ function MainLayout() {
   }
 
   if (currentPage === 'home') {
-    return <HomePage onOpenAuth={() => setCurrentPage('board')} />;
+    return <HomePage onOpenAuth={(mode) => setAuthScreenMode(mode)} />;
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#edf2f9]">
       {/* Header */}
-      <Header onNavigate={(page) => setCurrentPage(page)} />
+      <Header
+        onNavigate={(page) => setCurrentPage(page)}
+        onOpenAuth={(mode) => setAuthScreenMode(mode)}
+      />
 
       {/* Main Body */}
       <div className="flex-1 flex overflow-hidden">

@@ -10,10 +10,11 @@ import { formatShortTaskDate, isTaskOverdue, parseTaskDate } from '../../utils/d
 
 interface HeaderProps {
   onNavigate: (page: 'home' | 'board' | 'profile' | 'reports') => void;
+  onOpenAuth?: (mode: 'login' | 'register') => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
-  const { user, notificationSettings } = useAuth();
+export const Header: React.FC<HeaderProps> = ({ onNavigate, onOpenAuth }) => {
+  const { isAuthenticated, user, notificationSettings } = useAuth();
   const { tasks, searchQuery, setSearchQuery } = useTasks();
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
@@ -87,7 +88,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
       {/* Left: Brand Logo */}
       <div className="flex items-center gap-8">
         <button
-          onClick={() => onNavigate('home')}
+          onClick={() => onNavigate('board')}
           className="text-2xl font-extrabold text-[#173778] tracking-tight hover:opacity-90 transition-opacity focus:outline-none"
         >
           TaskBoard
@@ -108,70 +109,89 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Right: Notifications & User profile */}
-      <div className="flex items-center gap-4 relative">
-        {/* Notifications Icon */}
-        <div className="relative">
+      {/* Right: Auth buttons or Notifications & User profile */}
+      {!isAuthenticated ? (
+        <div className="flex items-center gap-3">
           <button
-            onClick={() => {
-              setIsNotifOpen(!isNotifOpen);
-              setIsProfileOpen(false);
-            }}
-            className="p-2 rounded-full hover:bg-gray-100 text-gray-600 transition-colors relative focus:outline-none"
-            aria-label="Уведомления"
+            type="button"
+            onClick={() => onOpenAuth?.('login')}
+            className="px-4 py-2 rounded-xl text-sm font-bold text-[#1d5bd8] hover:bg-blue-50 transition-colors"
           >
-            <Bell className="w-5 h-5 text-gray-600" />
-            {hasUnread && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#ef4444] ring-2 ring-white" />
-            )}
+            Войти
           </button>
-
-          <NotificationDropdown
-            isOpen={isNotifOpen}
-            onClose={() => setIsNotifOpen(false)}
-            notifications={notifications}
-            hasUnread={hasUnread}
-            onMarkAllRead={handleMarkAllRead}
-          />
-        </div>
-
-        {/* User Pill / Profile Button */}
-        <div className="relative">
           <button
-            onClick={() => {
-              setIsProfileOpen(!isProfileOpen);
-              setIsNotifOpen(false);
-            }}
-            className="flex items-center gap-2.5 p-1 rounded-full hover:bg-gray-50 transition-colors focus:outline-none"
+            type="button"
+            onClick={() => onOpenAuth?.('register')}
+            className="px-4 py-2 rounded-xl bg-[#1d5bd8] text-white text-sm font-bold shadow-sm hover:bg-[#1a50c0] transition-colors"
           >
-            <div className="w-9 h-9 rounded-full bg-[#ef4444] text-white flex items-center justify-center font-bold text-xs shadow-sm overflow-hidden">
-              {user.avatar ? (
-                <img src={user.avatar} alt={user.name || user.login} className="w-full h-full object-cover" />
-              ) : (
-                user.initials || 'П.'
+            Регистрация
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-4 relative">
+          {/* Notifications Icon */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setIsNotifOpen(!isNotifOpen);
+                setIsProfileOpen(false);
+              }}
+              className="p-2 rounded-full hover:bg-gray-100 text-gray-600 transition-colors relative focus:outline-none"
+              aria-label="Уведомления"
+            >
+              <Bell className="w-5 h-5 text-gray-600" />
+              {hasUnread && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#ef4444] ring-2 ring-white" />
               )}
-            </div>
-            <span className="font-semibold text-gray-900 text-sm hidden sm:inline">
-              {(() => {
-                const displayName = (user.name || user.login || 'Пользователь').trim();
-                const parts = displayName.split(/\s+/);
-                return parts[1] ? `${parts[0]} ${parts[1][0]}.` : parts[0];
-              })()}
-            </span>
-            {isProfileOpen ? (
-              <ChevronUp className="w-4 h-4 text-gray-700" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-gray-700" />
-            )}
-          </button>
+            </button>
 
-          <ProfileDropdown
-            isOpen={isProfileOpen}
-            onClose={() => setIsProfileOpen(false)}
-            onNavigate={onNavigate}
-          />
+            <NotificationDropdown
+              isOpen={isNotifOpen}
+              onClose={() => setIsNotifOpen(false)}
+              notifications={notifications}
+              hasUnread={hasUnread}
+              onMarkAllRead={handleMarkAllRead}
+            />
+          </div>
+
+          {/* User Pill / Profile Button */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setIsProfileOpen(!isProfileOpen);
+                setIsNotifOpen(false);
+              }}
+              className="flex items-center gap-2.5 p-1 rounded-full hover:bg-gray-50 transition-colors focus:outline-none"
+            >
+              <div className="w-9 h-9 rounded-full bg-[#ef4444] text-white flex items-center justify-center font-bold text-xs shadow-sm overflow-hidden">
+                {user.avatar ? (
+                  <img src={user.avatar} alt={user.name || user.login} className="w-full h-full object-cover" />
+                ) : (
+                  user.initials || 'П.'
+                )}
+              </div>
+              <span className="font-semibold text-gray-900 text-sm hidden sm:inline">
+                {(() => {
+                  const displayName = (user.name || user.login || 'Пользователь').trim();
+                  const parts = displayName.split(/\s+/);
+                  return parts[1] ? `${parts[0]} ${parts[1][0]}.` : parts[0];
+                })()}
+              </span>
+              {isProfileOpen ? (
+                <ChevronUp className="w-4 h-4 text-gray-700" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-gray-700" />
+              )}
+            </button>
+
+            <ProfileDropdown
+              isOpen={isProfileOpen}
+              onClose={() => setIsProfileOpen(false)}
+              onNavigate={onNavigate}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
 };
