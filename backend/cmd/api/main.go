@@ -75,7 +75,9 @@ func main() {
 	})
 
 	protectedMux.HandleFunc("/tasks/", func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/restore") && r.Method == http.MethodPatch {
+		if r.URL.Path == "/tasks/trash" && r.Method == http.MethodDelete {
+			taskHandler.EmptyTrash(w, r)
+		} else if strings.HasSuffix(r.URL.Path, "/restore") && r.Method == http.MethodPatch {
 			taskHandler.RestoreTask(w, r)
 		} else if strings.HasSuffix(r.URL.Path, "/complete") && r.Method == http.MethodPatch {
 			taskHandler.CompleteTask(w, r)

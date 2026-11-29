@@ -18,7 +18,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   dotColor,
   isLoading = false,
 }) => {
-  const { tasks: allTasks, completeTask, deleteTask, restoreTask, updateTask } = useTasks();
+  const { tasks: allTasks, completeTask, deleteTask, restoreTask, updateTask, emptyTrash } = useTasks();
   const [isDragOver, setIsDragOver] = useState(false);
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -65,12 +65,24 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
       }`}
     >
       {/* Column Header */}
-      <div className="flex items-center gap-2 mb-1 px-1">
-        <span className={`w-3 h-3 rounded-full ${dotColor} shrink-0`} />
-        <h3 className="font-bold text-gray-900 text-base">{title}</h3>
-        <span className="bg-[#cbd5e1]/80 text-gray-700 text-xs font-semibold px-2 py-0.5 rounded-full ml-0.5">
-          {tasks.length}
-        </span>
+      <div className="flex items-center justify-between gap-2 mb-1 px-1">
+        <div className="flex items-center gap-2">
+          <span className={`w-3 h-3 rounded-full ${dotColor} shrink-0`} />
+          <h3 className="font-bold text-gray-900 text-base">{title}</h3>
+          <span className="bg-[#cbd5e1]/80 text-gray-700 text-xs font-semibold px-2 py-0.5 rounded-full ml-0.5">
+            {tasks.length}
+          </span>
+        </div>
+
+        {status === 'deleted' && tasks.length > 0 && (
+          <button
+            type="button"
+            onClick={() => emptyTrash()}
+            className="text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 py-1 rounded-lg transition-colors"
+          >
+            Очистить корзину
+          </button>
+        )}
       </div>
 
       {/* Task List */}

@@ -24,6 +24,7 @@ interface TaskContextType {
   restoreTask: (id: string | number) => Promise<Task>;
   toggleSubtask: (taskId: string | number, subtaskId: string) => Promise<Task>;
   addSubtask: (taskId: string | number, title: string) => Promise<Task>;
+  emptyTrash: () => Promise<void>;
   refreshTasks: () => Promise<void>;
 }
 
@@ -136,6 +137,17 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return updated;
   };
 
+  const emptyTrash = async () => {
+    try {
+      await tasksApi.emptyTrash(activeProjectId || undefined);
+      await refreshTasks();
+      await notifyBoardAction('Корзина очищена', 'info', 'Корзина очищена', 'Удалённые задачи окончательно удалены');
+    } catch (err) {
+      showToast('Не удалось очистить корзину', 'error');
+      throw err;
+    }
+  };
+
   // Фильтрация по текущему проекту, поисковому запросу и приоритету/просрочке
   const filteredTasks = tasks.filter((t) => {
     const matchesProject = !activeProjectId || !t.project_id || t.project_id === activeProjectId;
@@ -171,6 +183,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
         restoreTask,
         toggleSubtask,
         addSubtask,
+        emptyTrash,
         refreshTasks,
       }}
     >

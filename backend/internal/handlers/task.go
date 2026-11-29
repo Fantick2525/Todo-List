@@ -247,3 +247,28 @@ func (h *TaskHandler) CompleteTask(w http.ResponseWriter, r *http.Request) {
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Задача выполнена"})
 }
+
+// 7. ОЧИСТКА КОРЗИНЫ (Полное удаление всех задач со статусом deleted)
+func (h *TaskHandler) EmptyTrash(w http.ResponseWriter, r *http.Request) {
+	userIDStr, ok := r.Context().Value("userID").(string)
+	if !ok {
+		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
+		return
+	}
+	userID, _ := strconv.Atoi(userIDStr)
+	projectID := r.URL.Query().Get("project_id")
+
+	var err error
+	if projectID != "" {
+		_, err = database.DB.Exec(`DELETE FROM tasks WHERE user_id=$1 AND status='deleted' AND project_id=$2`, userID, projectID)
+	} else {
+		_, err = database.DB.Exec(`DELETE FROM tasks WHERE user_id=$1 AND status='deleted'`, userID)
+	}
+	if err != nil {
+		http.Error(w, "Ошибка очистки корзины", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"message": "Корзина очищена"})
+}

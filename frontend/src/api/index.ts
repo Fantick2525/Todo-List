@@ -441,6 +441,27 @@ export const tasksApi = {
       status: nextStatus,
     });
   },
+
+  // Полная очистка корзины: DELETE /api/tasks/trash
+  emptyTrash: async (projectId?: string): Promise<void> => {
+    if (localStorage.getItem('token')) {
+      try {
+        await apiClient.delete('/api/tasks/trash', {
+          params: projectId ? { project_id: projectId } : undefined,
+        });
+      } catch (err) {
+        console.warn('Сервер недоступен, очистка корзины локально:', err);
+      }
+    }
+
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
+    const updated = current.filter((t) => {
+      if (t.status !== 'deleted') return true;
+      if (projectId && t.project_id && t.project_id !== projectId) return true;
+      return false;
+    });
+    setLocal(STORAGE_KEYS.TASKS, updated);
+  },
 };
 
 // ----------------------------------------------------
