@@ -554,6 +554,38 @@ const buildUserInitials = (value: string): string => {
 
 export const userApi = {
   getProfile: async (): Promise<UserProfile> => {
+    if (localStorage.getItem('token')) {
+      try {
+        const res = await apiClient.get<{
+          id: number;
+          login: string;
+          name: string;
+          email: string;
+          phone: string;
+          avatar?: string;
+          notification_settings?: NotificationSettings;
+        }>('/api/profile');
+        const p = res.data;
+        const displayName = p.name || p.login || '';
+        const profile: UserProfile = {
+          id: p.id,
+          login: p.login,
+          name: displayName,
+          email: p.email || '',
+          phone: p.phone || '',
+          initials: buildUserInitials(displayName),
+          avatar: p.avatar || undefined,
+        };
+        setLocal(STORAGE_KEYS.USER, profile);
+        if (p.notification_settings) {
+          setLocal(STORAGE_KEYS.SETTINGS, p.notification_settings);
+        }
+        return profile;
+      } catch {
+        // fallback to localStorage
+      }
+    }
+
     const saved = getLocal<UserProfile | null>(STORAGE_KEYS.USER, null);
     if (saved && (saved.name || saved.login)) {
       return saved;
@@ -573,19 +605,59 @@ export const userApi = {
   },
 
   updateProfile: async (profile: Partial<UserProfile>): Promise<UserProfile> => {
-    const current = await userApi.getProfile();
-    const updated = { ...current, ...profile };
-    setLocal(STORAGE_KEYS.USER, updated);
-    return updated;
+    const current = getLocal<UserProfile>(STORAGE_KEYS.USER, INITIAL_USER);
+    const merged: UserProfile = {
+      ...current,
+      ...profile,
+      initials: profile.initials || buildUserInitials(profile.name || current.name || current.login || ''),
+    };
+
+    if (localStorage.getItem('token')) {
+      try {
+        await apiClient.put('/api/profile', {
+          ...(profile.name !== undefined ? { name: profile.name } : {}),
+          ...(profile.email !== undefined ? { email: profile.email } : {}),
+          ...(profile.phone !== undefined ? { phone: profile.phone } : {}),
+          ...(Object.prototype.hasOwnProperty.call(profile, 'avatar')
+            ? { avatar: profile.avatar || '' }
+            : {}),
+        });
+      } catch (err) {
+        console.warn('Сервер недоступен, сохранение профиля локально:', err);
+      }
+    }
+
+    setLocal(STORAGE_KEYS.USER, merged);
+    return merged;
   },
 
   getNotificationSettings: async (): Promise<NotificationSettings> => {
+    if (localStorage.getItem('token')) {
+      try {
+        const res = await apiClient.get<{ notification_settings?: NotificationSettings }>('/api/profile');
+        if (res.data?.notification_settings) {
+          setLocal(STORAGE_KEYS.SETTINGS, res.data.notification_settings);
+          return res.data.notification_settings;
+        }
+      } catch {
+        // fallback to localStorage
+      }
+    }
     return getLocal<NotificationSettings>(STORAGE_KEYS.SETTINGS, INITIAL_NOTIFICATION_SETTINGS);
   },
 
   updateNotificationSettings: async (settings: Partial<NotificationSettings>): Promise<NotificationSettings> => {
     const current = getLocal<NotificationSettings>(STORAGE_KEYS.SETTINGS, INITIAL_NOTIFICATION_SETTINGS);
     const updated = { ...current, ...settings };
+
+    if (localStorage.getItem('token')) {
+      try {
+        await apiClient.put('/api/profile', { notification_settings: updated });
+      } catch (err) {
+        console.warn('Сервер недоступен, сохранение настроек локально:', err);
+      }
+    }
+
     setLocal(STORAGE_KEYS.SETTINGS, updated);
     return updated;
   },

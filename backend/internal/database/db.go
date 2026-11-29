@@ -33,8 +33,16 @@ func InitDB() {
 		login VARCHAR(50) UNIQUE NOT NULL,
 		email VARCHAR(100) UNIQUE NOT NULL,
 		password VARCHAR(100) NOT NULL,
+		name VARCHAR(120) DEFAULT '',
+		phone VARCHAR(30) DEFAULT '',
+		avatar TEXT DEFAULT '',
+		notification_settings JSONB DEFAULT '{"emailNotifications":false,"pushNotifications":true,"deadlineReminders":true,"boardChanges":false}'::jsonb,
 		date_created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-	);`
+	);
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS name VARCHAR(120) DEFAULT '';
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(30) DEFAULT '';
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT DEFAULT '';
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS notification_settings JSONB DEFAULT '{"emailNotifications":false,"pushNotifications":true,"deadlineReminders":true,"boardChanges":false}'::jsonb;`
 	_, err = DB.Exec(queryUsers)
 	if err != nil {
 		log.Fatal("Ошибка создания таблицы users:", err)

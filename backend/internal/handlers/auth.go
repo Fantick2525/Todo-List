@@ -1,11 +1,13 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Fantick2525/Todo-List/backend/internal/database"
@@ -150,4 +152,109 @@ func (h *AuthHandler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]string{"message": "Пароль успешно изменен"})
+}
+
+type ProfileResponse struct {
+	ID                   int             `json:"id"`
+	Login                string          `json:"login"`
+	Name                 string          `json:"name"`
+	Email                string          `json:"email"`
+	Phone                string          `json:"phone"`
+	Avatar               string          `json:"avatar,omitempty"`
+	NotificationSettings json.RawMessage `json:"notification_settings"`
+}
+
+func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
+	userIDStr, ok := r.Context().Value("userID").(string)
+	if !ok {
+		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
+		return
+	}
+	userID, _ := strconv.Atoi(userIDStr)
+
+	var p ProfileResponse
+	var name, phone, avatar sql.NullString
+	var settingsBytes []byte
+	err := database.DB.QueryRow(
+		`SELECT id, login, COALESCE(name, ''), email, COALESCE(phone, ''), COALESCE(avatar, ''), COALESCE(notification_settings, '{}'::jsonb) FROM users WHERE id = $1`,
+		userID,
+	).Scan(&p.ID, &p.Login, &name, &p.Email, &phone, &avatar, &settingsBytes)
+	if err != nil {
+		http.Error(w, "Пользователь не найден", http.StatusNotFound)
+		return
+	}
+
+	p.Name = strings.TrimSpace(name.String)
+	if p.Name == "" {
+		p.Name = p.Login
+	}
+	p.Phone = phone.String
+	p.Avatar = avatar.String
+	if len(settingsBytes) > 0 {
+		p.NotificationSettings = json.RawMessage(settingsBytes)
+	} else {
+		p.NotificationSettings = json.RawMessage(`{"emailNotifications":false,"pushNotifications":true,"deadlineReminders":true,"boardChanges":false}`)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(p)
+}
+
+func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+	userIDStr, ok := r.Context().Value("userID").(string)
+	if !ok {
+		http.Error(w, "Неавторизованный доступ", http.StatusUnauthorized)
+		return
+	}
+	userID, _ := strconv.Atoi(userIDStr)
+
+	var req struct {
+		Name                 *string          `json:"name"`
+		Email                *string          `json:"email"`
+		Phone                *string          `json:"phone"`
+		Avatar               *string          `json:"avatar"`
+		NotificationSettings *json.RawMessage `json:"notification_settings"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Неверный формат данных", http.StatusBadRequest)
+		return
+	}
+
+	if req.Name != nil {
+		_, err := database.DB.Exec(`UPDATE users SET name=$1 WHERE id=$2`, strings.TrimSpace(*req.Name), userID)
+		if err != nil {
+			http.Error(w, "Ошибка обновления имени", http.StatusInternalServerError)
+			return
+		}
+	}
+	if req.Email != nil {
+		_, err := database.DB.Exec(`UPDATE users SET email=$1 WHERE id=$2`, strings.TrimSpace(*req.Email), userID)
+		if err != nil {
+			http.Error(w, "Почта уже занята или неверна", http.StatusConflict)
+			return
+		}
+	}
+	if req.Phone != nil {
+		_, err := database.DB.Exec(`UPDATE users SET phone=$1 WHERE id=$2`, strings.TrimSpace(*req.Phone), userID)
+		if err != nil {
+			http.Error(w, "Ошибка обновления телефона", http.StatusInternalServerError)
+			return
+		}
+	}
+	if req.Avatar != nil {
+		_, err := database.DB.Exec(`UPDATE users SET avatar=$1 WHERE id=$2`, *req.Avatar, userID)
+		if err != nil {
+			http.Error(w, "Ошибка обновления аватара", http.StatusInternalServerError)
+			return
+		}
+	}
+	if req.NotificationSettings != nil {
+		_, err := database.DB.Exec(`UPDATE users SET notification_settings=$1 WHERE id=$2`, []byte(*req.NotificationSettings), userID)
+		if err != nil {
+			http.Error(w, "Ошибка обновления настроек", http.StatusInternalServerError)
+			return
+		}
+	}
+
+	h.GetProfile(w, r)
 }

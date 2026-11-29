@@ -64,7 +64,13 @@ func main() {
 	// Защищенные маршруты
 	protectedMux := http.NewServeMux()
 	protectedMux.HandleFunc("/profile", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintln(w, "Вы авторизованы!")
+		if r.Method == http.MethodGet {
+			authHandler.GetProfile(w, r)
+		} else if r.Method == http.MethodPut {
+			authHandler.UpdateProfile(w, r)
+		} else {
+			http.Error(w, "Метод не разрешен", http.StatusMethodNotAllowed)
+		}
 	})
 
 	// === Маршруты для задач (Сергей) ===
