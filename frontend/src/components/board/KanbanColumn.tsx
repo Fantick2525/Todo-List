@@ -172,7 +172,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
           return visibleTasks.map((task) => <TaskCard key={task.id} task={task} />);
         })()}
 
-        {status === 'active' && (
+        {status === 'active' && pickedTaskIds.length === 0 && (
           isQuickAdding ? (
             <form onSubmit={handleQuickAdd} className="bg-white rounded-2xl border border-[#1d5bd8]/40 p-3 shadow-sm space-y-2">
               <input
