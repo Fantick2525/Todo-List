@@ -63,7 +63,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ isOpen, onClos
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Математика"
+              placeholder="Введите название"
               className="w-full px-4 py-3 rounded-2xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1d5bd8]/30 focus:border-[#1d5bd8] transition-all"
             />
           </div>
