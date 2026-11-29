@@ -58,61 +58,58 @@ function setLocal<T>(key: string, data: T): void {
 // ----------------------------------------------------
 export const authApi = {
   // Реальный бэкенд: POST /login { login, password }
-  login: async (loginOrEmail: string, password: string): Promise<{ token: string; user?: UserProfile }> => {
+  login: async (login: string, password: string): Promise<{ token: string; user?: UserProfile }> => {
     try {
       const response = await apiClient.post<{ token: string }>('/login', {
-        login: loginOrEmail,
-        password: password,
+        login: login.trim(),
+        password,
       });
 
-      if (response.data?.token) {
-        localStorage.setItem('token', response.data.token);
+      if (!response.data?.token) {
+        throw new Error('Сервер не вернул токен авторизации');
       }
+
+      localStorage.setItem('token', response.data.token);
       return { token: response.data.token };
     } catch (error) {
       const axiosErr = error as AxiosError;
-      // Если бэкенд вернул 401 (Неверный логин или пароль) - пробрасываем ошибку для отображения в UI
-      if (axiosErr.response && axiosErr.response.status === 401) {
-        throw new Error('Неверно введена почта или пароль');
+      if (axiosErr.response?.status === 401) {
+        throw new Error('Неверный логин или пароль');
+      }
+      if (axiosErr.response?.status === 400) {
+        throw new Error('Неверный формат данных для входа');
+      }
+      // Когда бэкенд не отвечает или прокси вернул 5xx, не пускаем в тихий мок
+      if (!axiosErr.response || axiosErr.response.status >= 500) {
+        throw new Error('Сервер авторизации недоступен. Проверьте, запущен ли бэкенд');
       }
 
-      // Если сервер недоступен (ERR_CONNECTION_REFUSED), используем fallback мок для демонстрации
-      console.warn('Локальный бэкенд Go недоступен, переключение в демо-режим авторизации:', axiosErr.message);
-      
-      // В демо-режиме проверяем базовую валидность
-      if (loginOrEmail && password.length >= 4) {
-        const fakeToken = 'mock_jwt_token_' + Date.now();
-        localStorage.setItem('token', fakeToken);
-        return { token: fakeToken };
-      }
-      throw new Error('Неверно введена почта или пароль');
+      throw error instanceof Error ? error : new Error('Ошибка при попытке входа');
     }
   },
 
   // Реальный бэкенд: POST /register { login, email, password }
-  register: async (name: string, email: string, password: string): Promise<{ message: string }> => {
+  register: async (login: string, email: string, password: string): Promise<{ message: string }> => {
     try {
-      // Бэкенд Go ждет { login, email, password }
       const response = await apiClient.post<{ message: string }>('/register', {
-        login: name || email,
-        email: email,
-        password: password,
+        login: login.trim(),
+        email: email.trim(),
+        password,
       });
       return response.data;
     } catch (error) {
       const axiosErr = error as AxiosError;
-      if (axiosErr.response && axiosErr.response.status === 409) {
-        throw new Error('Такой пользователь уже есть');
+      if (axiosErr.response?.status === 409) {
+        throw new Error('Пользователь с таким логином или почтой уже существует');
       }
-      if (axiosErr.response && axiosErr.response.status === 400) {
-        throw new Error('Неверный формат данных');
+      if (axiosErr.response?.status === 400) {
+        throw new Error('Неверный формат данных при регистрации');
+      }
+      if (!axiosErr.response || axiosErr.response.status >= 500) {
+        throw new Error('Сервер регистрации недоступен. Проверьте, запущен ли бэкенд');
       }
 
-      console.warn('Локальный бэкенд Go недоступен, демонстрационный ответ регистрации:', axiosErr.message);
-      if (email === 'exists@student.ru') {
-        throw new Error('Такой пользователь уже есть');
-      }
-      return { message: 'Успешная регистрация' };
+      throw error instanceof Error ? error : new Error('Ошибка регистрации');
     }
   },
 

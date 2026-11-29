@@ -8,15 +8,15 @@ export const AuthPage: React.FC = () => {
   const [mode, setMode] = useState<AuthMode>('login');
   const { login, register } = useAuth();
 
-  // Form states
-  const [name, setName] = useState('');
+  // Состояния полей формы
+  const [loginInput, setLoginInput] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  // Error states
+  // Состояния ошибок и загрузки
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [errorField, setErrorField] = useState<'email' | 'password' | 'all' | null>(null);
+  const [errorField, setErrorField] = useState<'login' | 'email' | 'password' | 'all' | null>(null);
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -30,18 +30,18 @@ export const AuthPage: React.FC = () => {
     e.preventDefault();
     clearErrors();
 
-    if (!email || !password) {
+    if (!loginInput.trim() || !password) {
       setErrorField('all');
-      setErrorMessage('Неверно введена почта или пароль');
+      setErrorMessage('Введите логин и пароль');
       return;
     }
 
     setLoading(true);
     try {
-      await login(email, password);
+      await login(loginInput.trim(), password);
     } catch (err: unknown) {
       setErrorField('all');
-      setErrorMessage((err as Error).message || 'Неверно введена почта или пароль');
+      setErrorMessage((err as Error).message || 'Неверный логин или пароль');
     } finally {
       setLoading(false);
     }
@@ -51,6 +51,13 @@ export const AuthPage: React.FC = () => {
     e.preventDefault();
     clearErrors();
 
+    const cleanLogin = loginInput.trim();
+    if (cleanLogin.length < 3 || cleanLogin.length > 50) {
+      setErrorField('login');
+      setErrorMessage('Логин должен содержать от 3 до 50 символов');
+      return;
+    }
+
     if (password.length < 8) {
       setErrorField('password');
       setErrorMessage('Пароль должен содержать минимум 8 символов');
@@ -59,18 +66,18 @@ export const AuthPage: React.FC = () => {
 
     if (password !== confirmPassword) {
       setErrorField('password');
-      setErrorMessage('Пароль введен неправильно');
+      setErrorMessage('Пароли не совпадают');
       return;
     }
 
     setLoading(true);
     try {
-      await register(name, email, password);
+      await register(cleanLogin, email.trim(), password);
     } catch (err: unknown) {
       const msg = (err as Error).message;
-      if (msg.includes('уже есть') || msg.includes('заняты')) {
-        setErrorField('email');
-        setErrorMessage('Такой пользователь уже есть');
+      if (msg.includes('существует') || msg.includes('уже есть') || msg.includes('заняты')) {
+        setErrorField('all');
+        setErrorMessage(msg);
       } else {
         setErrorField('all');
         setErrorMessage(msg || 'Ошибка регистрации');
@@ -157,19 +164,19 @@ export const AuthPage: React.FC = () => {
           <form onSubmit={handleLogin} className="space-y-5">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">
-                Почта
+                Логин
               </label>
               <input
                 type="text"
                 required
-                value={email}
+                value={loginInput}
                 onChange={(e) => {
-                  setEmail(e.target.value);
+                  setLoginInput(e.target.value);
                   clearErrors();
                 }}
-                placeholder="You@student.ru"
+                placeholder="mr_sasha"
                 className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
-                  errorField === 'email' || errorField === 'all'
+                  errorField === 'login' || errorField === 'all'
                     ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
                     : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
                 }`}
@@ -231,18 +238,22 @@ export const AuthPage: React.FC = () => {
           <form onSubmit={handleRegister} className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-1.5">
-                Имя
+                Логин
               </label>
               <input
                 type="text"
                 required
-                value={name}
+                value={loginInput}
                 onChange={(e) => {
-                  setName(e.target.value);
+                  setLoginInput(e.target.value);
                   clearErrors();
                 }}
-                placeholder="Иванов Иван"
-                className="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm transition-all focus:outline-none focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]"
+                placeholder="mr_sasha"
+                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none ${
+                  errorField === 'login' || errorField === 'all'
+                    ? 'border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]'
+                    : 'border-gray-300 focus:border-[#1d5bd8] focus:ring-1 focus:ring-[#1d5bd8]'
+                }`}
               />
             </div>
 

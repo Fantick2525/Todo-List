@@ -8,8 +8,8 @@ interface AuthContextType {
   isAuthChecking: boolean;
   user: UserProfile;
   token: string | null;
-  login: (loginOrEmail: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  login: (loginValue: string, password: string) => Promise<void>;
+  register: (loginValue: string, email: string, password: string) => Promise<void>;
   logout: () => void;
   updateUser: (data: Partial<UserProfile>) => Promise<void>;
   notificationSettings: NotificationSettings;
@@ -70,20 +70,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const login = async (loginOrEmail: string, password: string) => {
-    const res = await authApi.login(loginOrEmail, password);
+  const login = async (loginValue: string, password: string) => {
+    const cleanLogin = loginValue.trim();
+    const res = await authApi.login(cleanLogin, password);
     setToken(res.token);
-    // Обновим имя или email если применимо
-    if (loginOrEmail.includes('@')) {
-      setUser((prev) => ({ ...prev, email: loginOrEmail }));
-    }
+    setUser((prev) => ({
+      ...prev,
+      login: cleanLogin,
+    }));
   };
 
-  const register = async (name: string, email: string, password: string) => {
-    await authApi.register(name, email, password);
-    // После успешной регистрации логинимся
-    await login(email, password);
-    setUser((prev) => ({ ...prev, name, email }));
+  const register = async (loginValue: string, email: string, password: string) => {
+    const cleanLogin = loginValue.trim();
+    const cleanEmail = email.trim();
+    await authApi.register(cleanLogin, cleanEmail, password);
+    // Вход на бэкенде идет по login, поэтому сразу авторизуемся с тем же логином
+    await login(cleanLogin, password);
+    setUser((prev) => ({
+      ...prev,
+      login: cleanLogin,
+      name: cleanLogin,
+      email: cleanEmail,
+      initials: cleanLogin.slice(0, 2).toUpperCase(),
+    }));
   };
 
   const logout = () => {
