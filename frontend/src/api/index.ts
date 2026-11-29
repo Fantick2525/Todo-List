@@ -53,6 +53,30 @@ function setLocal<T>(key: string, data: T): void {
   }
 }
 
+// Общая обработка сетевых и HTTP-ошибок авторизации
+function throwAuthRequestError(
+  error: unknown,
+  statusMessages: Record<number, string>,
+  unavailableMessage: string,
+  fallbackMessage: string
+): never {
+  const axiosErr = error as AxiosError;
+  const status = axiosErr.response?.status;
+
+  if (status && statusMessages[status]) {
+    throw new Error(statusMessages[status]);
+  }
+  if (!axiosErr.response || (status !== undefined && status >= 500)) {
+    const serverText = typeof axiosErr.response?.data === 'string' ? axiosErr.response.data : '';
+    if (serverText.includes('SMTP')) {
+      throw new Error('Не удалось отправить письмо. Проверьте настройки SMTP на сервере');
+    }
+    throw new Error(unavailableMessage);
+  }
+
+  throw error instanceof Error ? error : new Error(fallbackMessage);
+}
+
 // ----------------------------------------------------
 // AUTH API (Интеграция с Go Backend: /register, /login, /api/profile)
 // ----------------------------------------------------
@@ -72,19 +96,15 @@ export const authApi = {
       localStorage.setItem('token', response.data.token);
       return { token: response.data.token };
     } catch (error) {
-      const axiosErr = error as AxiosError;
-      if (axiosErr.response?.status === 401) {
-        throw new Error('Неверный логин или пароль');
-      }
-      if (axiosErr.response?.status === 400) {
-        throw new Error('Неверный формат данных для входа');
-      }
-      // Когда бэкенд не отвечает или прокси вернул 5xx, не пускаем в тихий мок
-      if (!axiosErr.response || axiosErr.response.status >= 500) {
-        throw new Error('Сервер авторизации недоступен. Проверьте, запущен ли бэкенд');
-      }
-
-      throw error instanceof Error ? error : new Error('Ошибка при попытке входа');
+      throwAuthRequestError(
+        error,
+        {
+          400: 'Неверный формат данных для входа',
+          401: 'Неверный логин или пароль',
+        },
+        'Сервер авторизации недоступен. Проверьте, запущен ли бэкенд',
+        'Ошибка при попытке входа'
+      );
     }
   },
 
@@ -98,18 +118,15 @@ export const authApi = {
       });
       return response.data;
     } catch (error) {
-      const axiosErr = error as AxiosError;
-      if (axiosErr.response?.status === 409) {
-        throw new Error('Пользователь с таким логином или почтой уже существует');
-      }
-      if (axiosErr.response?.status === 400) {
-        throw new Error('Неверный формат данных при регистрации');
-      }
-      if (!axiosErr.response || axiosErr.response.status >= 500) {
-        throw new Error('Сервер регистрации недоступен. Проверьте, запущен ли бэкенд');
-      }
-
-      throw error instanceof Error ? error : new Error('Ошибка регистрации');
+      throwAuthRequestError(
+        error,
+        {
+          400: 'Неверный формат данных при регистрации',
+          409: 'Пользователь с таким логином или почтой уже существует',
+        },
+        'Сервер регистрации недоступен. Проверьте, запущен ли бэкенд',
+        'Ошибка регистрации'
+      );
     }
   },
 
@@ -142,13 +159,38 @@ export const authApi = {
     }
   },
 
-  // Смена пароля (заглушка с комментарием для бэкенда)
-  // TODO: подключить к API бэкенда (в cmd/api/main.go закомментирован /reset-password)
-  resetPassword: async (email: string, newPassword: string): Promise<void> => {
+  // Запрос письма для восстановления пароля: POST /forgot-password { email }
+  forgotPassword: async (email: string): Promise<{ message: string }> => {
     try {
-      await apiClient.post('/reset-password', { email, newPassword });
-    } catch {
-      console.log('Смена пароля выполнена в локальном режиме');
+      const response = await apiClient.post<{ message: string }>('/forgot-password', {
+        email: email.trim(),
+      });
+      return response.data;
+    } catch (error) {
+      throwAuthRequestError(
+        error,
+        { 400: 'Укажите корректный email' },
+        'Сервер недоступен. Проверьте, запущен ли бэкенд',
+        'Не удалось отправить запрос на сброс пароля'
+      );
+    }
+  },
+
+  // Сброс пароля по временному токену: POST /reset-password { token, new_password }
+  resetPassword: async (token: string, newPassword: string): Promise<{ message: string }> => {
+    try {
+      const response = await apiClient.post<{ message: string }>('/reset-password', {
+        token: token.trim(),
+        new_password: newPassword,
+      });
+      return response.data;
+    } catch (error) {
+      throwAuthRequestError(
+        error,
+        { 400: 'Неверный или просроченный токен восстановления' },
+        'Сервер недоступен. Проверьте, запущен ли бэкенд',
+        'Ошибка при смене пароля'
+      );
     }
   },
 

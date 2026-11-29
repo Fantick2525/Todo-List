@@ -19,6 +19,20 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
+      '/forgot-password': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/reset-password': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        // GET-запрос из браузера по ссылке из письма отдаем в SPA вместо бэкенда
+        bypass(req) {
+          if (req.headers.accept?.includes('text/html')) {
+            return '/index.html';
+          }
+        },
+      },
     },
   },
 })
