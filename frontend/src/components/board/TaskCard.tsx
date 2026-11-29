@@ -26,6 +26,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const [editDesc, setEditDesc] = useState(task.description);
   const [editPriority, setEditPriority] = useState<Priority>(task.priority);
   const [editDeadline, setEditDeadline] = useState(() => toDateInputValue(task.deadline));
+  const [editProjectId, setEditProjectId] = useState(task.project_id || '');
   const [showDeadlineInput, setShowDeadlineInput] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
@@ -39,7 +40,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
     setEditDesc(task.description);
     setEditPriority(task.priority);
     setEditDeadline(toDateInputValue(task.deadline));
-  }, [task.name, task.description, task.priority, task.deadline]);
+    setEditProjectId(task.project_id || '');
+  }, [task.name, task.description, task.priority, task.deadline, task.project_id]);
 
   const isCompleted = task.status === 'completed';
   const isDeleted = task.status === 'deleted';
@@ -82,6 +84,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
       description: editDesc.trim(),
       priority: editPriority,
       deadline: editDeadline,
+      project_id: editProjectId,
       status: task.status,
     });
     setIsEditing(false);
@@ -93,6 +96,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
     setEditDesc(task.description);
     setEditPriority(task.priority);
     setEditDeadline(toDateInputValue(task.deadline));
+    setEditProjectId(task.project_id || '');
     setIsEditing(false);
   };
 
@@ -153,6 +157,24 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               <option value="low">🔵 Низкий</option>
             </select>
           </div>
+          {projects.length > 0 && (
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-600 mb-1">
+                Папка (проект)
+              </label>
+              <select
+                value={editProjectId}
+                onChange={(e) => setEditProjectId(e.target.value)}
+                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-xs bg-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#1d5bd8]"
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="flex gap-2">
             <button
               type="submit"

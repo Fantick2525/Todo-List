@@ -19,9 +19,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { projects, renameProject, deleteProject } = useProjects();
-  const { tasks, activeProjectId, setActiveProjectId } = useTasks();
+  const { tasks, activeProjectId, setActiveProjectId, updateTask } = useTasks();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
+  const [dragOverProjectId, setDragOverProjectId] = useState<string | null>(null);
 
   const handleSaveRename = async (id: string) => {
     if (editingName.trim()) {
@@ -70,8 +71,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
               return (
                 <div
                   key={project.id}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverProjectId !== project.id) setDragOverProjectId(project.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverProjectId === project.id) setDragOverProjectId(null);
+                  }}
+                  onDrop={async (e) => {
+                    e.preventDefault();
+                    setDragOverProjectId(null);
+                    const draggedId = e.dataTransfer.getData('text/plain');
+                    if (!draggedId) return;
+                    const draggedTask = tasks.find((t) => String(t.id) === draggedId);
+                    if (!draggedTask || draggedTask.project_id === project.id) return;
+                    await updateTask(draggedTask.id, { project_id: project.id });
+                  }}
                   className={`group w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    isActive
+                    dragOverProjectId === project.id
+                      ? 'bg-blue-100 ring-2 ring-[#1d5bd8] text-[#1d4ed8]'
+                      : isActive
                       ? 'bg-[#cfe0fc] text-[#1d4ed8]'
                       : 'text-gray-700 hover:bg-gray-100/70'
                   }`}
