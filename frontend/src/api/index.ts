@@ -343,19 +343,36 @@ export const tasksApi = {
     return result;
   },
 
-  // Отметка задачи как выполненной: PATCH /api/tasks/{id}/complete
+  // Отметка задачи как выполненной: PATCH /api/tasks/{id}/complete + завершение всех подзадач
   completeTask: async (taskId: string | number): Promise<void> => {
+    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
+    const target = current.find((t) => t.id === taskId);
+    const completedSubtasks = (target?.subtasks || []).map((sub) => ({
+      ...sub,
+      completed: true,
+    }));
+
     if (localStorage.getItem('token')) {
       try {
         await apiClient.patch(`/api/tasks/${taskId}/complete`);
+        if (target && completedSubtasks.length > 0) {
+          const deadlineISO = formatDeadlineToISO(target.deadline);
+          await apiClient.put(`/api/tasks/${taskId}`, {
+            ...target,
+            ...(deadlineISO ? { deadline: deadlineISO } : {}),
+            status: 'completed',
+            subtasks: completedSubtasks,
+          });
+        }
       } catch (err) {
         console.warn('Сервер недоступен, завершение задачи локально:', err);
       }
     }
 
-    const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const updated = current.map((t) =>
-      t.id === taskId ? { ...t, status: 'completed' as const } : t
+      t.id === taskId
+        ? { ...t, status: 'completed' as const, subtasks: completedSubtasks }
+        : t
     );
     setLocal(STORAGE_KEYS.TASKS, updated);
   },
