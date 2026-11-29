@@ -82,6 +82,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
       description: editDesc.trim(),
       priority: editPriority,
       deadline: editDeadline,
+      status: task.status,
     });
     setIsEditing(false);
     setShowDeadlineInput(false);

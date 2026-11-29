@@ -382,7 +382,6 @@ export const tasksApi = {
   },
 
   // Добавление подзадачи
-  // TODO: подключить к API бэкенда (POST /api/tasks/{id}/subtasks)
   addSubtask: async (taskId: string | number, title: string): Promise<Task> => {
     const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const task = current.find((t) => t.id === taskId);
@@ -394,11 +393,15 @@ export const tasksApi = {
       completed: false,
     };
     const updatedSubtasks = [...(task.subtasks || []), newSubtask];
-    return tasksApi.updateTask(taskId, { ...task, subtasks: updatedSubtasks });
+    const nextStatus = task.status === 'completed' ? 'active' : task.status;
+    return tasksApi.updateTask(taskId, {
+      ...task,
+      subtasks: updatedSubtasks,
+      status: nextStatus,
+    });
   },
 
-  // Переключение состояния подзадачи
-  // TODO: подключить к API бэкенда (PATCH /api/tasks/{taskId}/subtasks/{subId})
+  // Переключение состояния подзадачи с автопереводом между 'active' и 'completed' при 100%
   toggleSubtask: async (taskId: string | number, subtaskId: string): Promise<Task> => {
     const current = getLocal<Task[]>(STORAGE_KEYS.TASKS, []);
     const task = current.find((t) => t.id === taskId);
@@ -407,7 +410,20 @@ export const tasksApi = {
     const updatedSubtasks = (task.subtasks || []).map((sub) =>
       sub.id === subtaskId ? { ...sub, completed: !sub.completed } : sub
     );
-    return tasksApi.updateTask(taskId, { ...task, subtasks: updatedSubtasks });
+    const allDone = updatedSubtasks.length > 0 && updatedSubtasks.every((sub) => sub.completed);
+    let nextStatus = task.status;
+    if (task.status !== 'deleted') {
+      if (allDone) {
+        nextStatus = 'completed';
+      } else if (task.status === 'completed') {
+        nextStatus = 'active';
+      }
+    }
+    return tasksApi.updateTask(taskId, {
+      ...task,
+      subtasks: updatedSubtasks,
+      status: nextStatus,
+    });
   },
 };
 
