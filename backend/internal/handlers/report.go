@@ -28,22 +28,20 @@ func (h *ReportHandler) GetReport(w http.ResponseWriter, r *http.Request) {
 
 	report := ReportResponse{}
 
-	// Всего задач (не удаленных)
+	// Всего задач
 	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status != 'deleted'", userID).Scan(&report.TotalTasks)
 
-	// Выполненные задачи
+	// Выполненные
 	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'completed'", userID).Scan(&report.CompletedTasks)
 
-	// Активные задачи
+	// Активные
 	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'active'", userID).Scan(&report.ActiveTasks)
 
-	// Просроченные задачи (дедлайн прошел, а задача активна)
-	queryOverdue := `SELECT COUNT(*) FROM tasks 
-	                 WHERE user_id = $1 AND status = 'active' 
-	                 AND deadline IS NOT NULL AND deadline < NOW()`
+	// Просроченные
+	queryOverdue := `SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND status = 'active' AND deadline IS NOT NULL AND deadline < NOW()`
 	database.DB.QueryRow(queryOverdue, userID).Scan(&report.OverdueTasks)
 
-	// Задачи с высоким приоритетом
+	// Высокий приоритет
 	database.DB.QueryRow("SELECT COUNT(*) FROM tasks WHERE user_id = $1 AND priority = 'high' AND status != 'deleted'", userID).Scan(&report.HighPriority)
 
 	w.Header().Set("Content-Type", "application/json")
